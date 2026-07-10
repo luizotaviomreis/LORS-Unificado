@@ -23,6 +23,7 @@
   --font-mono: 'DM Mono', monospace;
   --transportes: #2d4a8a;
   --madeiras: #1a4d2e;
+  --resumo: #6b3fa0;
 }
 * { box-sizing: border-box; }
 body {
@@ -36,7 +37,7 @@ body {
   justify-content: center;
   padding: 24px;
 }
-.wrap { width: 100%; max-width: 720px; }
+.wrap { width: 100%; max-width: 980px; }
 .brand {
   text-align: center;
   margin-bottom: 40px;
@@ -57,10 +58,10 @@ body {
 }
 .cards {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1fr 1fr;
   gap: 18px;
 }
-@media (max-width: 560px) {
+@media (max-width: 760px) {
   .cards { grid-template-columns: 1fr; }
 }
 .card {
@@ -142,6 +143,12 @@ footer {
       <div class="icon">M</div>
       <h2>LORS Madeiras</h2>
       <p>Controle de lotes, cargas e custos de madeira própria</p>
+      <span class="go">Acessar &rarr;</span>
+    </a>
+    <a class="card" href="resumo/index.html" style="--card-color: var(--resumo)">
+      <div class="icon">R</div>
+      <h2>Resumo</h2>
+      <p>Dashboard, extrato unificado e DRE consolidado (Transportes + Madeiras)</p>
       <span class="go">Acessar &rarr;</span>
     </a>
   </div>
