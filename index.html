@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>LORS — Portal</title>
+<meta name="theme-color" content="#0f0e11">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LORS">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #0f0e11;
+  --paper: #f5f3ee;
+  --paper2: #edeae3;
+  --border: #d4cfc5;
+  --muted: #7a7570;
+  --shadow: 0 2px 12px rgba(15,14,17,.08);
+  --r: 6px;
+  --font-head: 'Syne', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+  --transportes: #2d4a8a;
+  --madeiras: #1a4d2e;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.wrap { width: 100%; max-width: 720px; }
+.brand {
+  text-align: center;
+  margin-bottom: 40px;
+}
+.brand h1 {
+  font-family: var(--font-head);
+  font-weight: 800;
+  font-size: 42px;
+  letter-spacing: -1px;
+  margin: 0;
+}
+.brand p {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 8px 0 0;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+}
+.cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+@media (max-width: 560px) {
+  .cards { grid-template-columns: 1fr; }
+}
+.card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  padding: 32px 24px;
+  text-decoration: none;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+  border-top: 4px solid var(--card-color);
+}
+.card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(15,14,17,.14);
+  border-color: var(--card-color);
+}
+.card .icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--card-color);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  font-family: var(--font-head);
+  margin-bottom: 6px;
+}
+.card h2 {
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 19px;
+  margin: 0;
+}
+.card p {
+  color: var(--muted);
+  font-size: 12.5px;
+  margin: 0;
+  line-height: 1.5;
+}
+.card .go {
+  margin-top: 8px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+  color: var(--card-color);
+}
+footer {
+  text-align: center;
+  margin-top: 32px;
+  color: var(--muted);
+  font-size: 11px;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <h1>LORS</h1>
+    <p>Selecione o sistema</p>
+  </div>
+  <div class="cards">
+    <a class="card" href="transportes/index.html" style="--card-color: var(--transportes)">
+      <div class="icon">T</div>
+      <h2>LORS Transportes</h2>
+      <p>Gestão financeira de fretes, faturamento e frota</p>
+      <span class="go">Acessar &rarr;</span>
+    </a>
+    <a class="card" href="madeiras/index.html" style="--card-color: var(--madeiras)">
+      <div class="icon">M</div>
+      <h2>LORS Madeiras</h2>
+      <p>Controle de lotes, cargas e custos de madeira própria</p>
+      <span class="go">Acessar &rarr;</span>
+    </a>
+  </div>
+  <footer>LORS &middot; Portal unificado</footer>
+</div>
+</body>
+</html>

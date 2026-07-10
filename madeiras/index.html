@@ -1,0 +1,2991 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>LORS Madeiras — Gestão</title>
+<meta name="theme-color" content="#1a4d2e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LORS Madeiras">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+<style>
+:root {
+  --ink: #0f0e11;
+  --paper: #f5f3ee;
+  --paper2: #edeae3;
+  --accent: #1a4d2e;
+  --accent2: #2e7d4f;
+  --green: #1a6b45;
+  --green-lt: #e8f5ef;
+  --red: #b72b2b;
+  --red-lt: #fdeaea;
+  --yellow: #e8a020;
+  --yellow-lt: #fef8ec;
+  --blue-lt: #eef2fb;
+  --border: #d4cfc5;
+  --muted: #7a7570;
+  --shadow: 0 2px 12px rgba(15,14,17,.08);
+  --r: 6px;
+  --font-head: 'Syne', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  min-height: 100vh;
+}
+
+/* ── Layout ── */
+.app { display: flex; min-height: 100vh; }
+
+.sidebar {
+  width: 220px;
+  min-height: 100vh;
+  background: #0f1f15;
+  color: var(--paper);
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  flex-shrink: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+.logo {
+  padding: 24px 20px 20px;
+  border-bottom: 1px solid rgba(255,255,255,.1);
+}
+.logo-main {
+  font-family: var(--font-head);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -.5px;
+  color: #fff;
+  line-height: 1.1;
+}
+.logo-tag {
+  display: inline-block;
+  background: #2e7d4f;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 99px;
+  margin-top: 5px;
+}
+
+.nav { padding: 16px 0; flex: 1; }
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: rgba(255,255,255,.55);
+  border-left: 2px solid transparent;
+  transition: all .15s;
+  user-select: none;
+}
+.nav-item:hover { color: #fff; background: rgba(255,255,255,.06); }
+.nav-item.active { color: #fff; border-left-color: #4ade80; background: rgba(255,255,255,.08); }
+.nav-icon { width: 18px; text-align: center; font-size: 15px; }
+
+.nav-section {
+  padding: 14px 20px 6px;
+  font-size: 9px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,.25);
+}
+
+.nav-foot {
+  padding: 16px 20px;
+  border-top: 1px solid rgba(255,255,255,.08);
+  font-size: 11px;
+  color: rgba(255,255,255,.35);
+}
+.nav-foot strong { display: block; color: rgba(255,255,255,.6); font-weight: 500; margin-bottom: 6px; }
+.nav-foot a { color: rgba(255,255,255,.35); cursor: pointer; text-decoration: underline; }
+
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+.topbar {
+  background: var(--paper);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.page-title {
+  font-family: var(--font-head);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -.4px;
+}
+.page-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: var(--r);
+  border: 1.5px solid var(--border);
+  background: #fff;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink);
+  transition: all .15s;
+}
+.btn:hover { border-color: var(--ink); }
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.btn-primary:hover { background: #133d24; }
+.btn-success {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+.btn-success:hover { background: #145437; }
+.btn-danger { color: var(--red); border-color: var(--red-lt); }
+.btn-danger:hover { background: var(--red-lt); }
+.btn-sm { padding: 5px 10px; font-size: 11px; }
+.btn-icon { padding: 5px 8px; }
+
+.content { padding: 24px 28px; flex: 1; }
+
+/* ── Cards ── */
+.cards-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 24px; }
+.card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 16px;
+}
+.card-label { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.card-value { font-family: var(--font-head); font-size: 22px; font-weight: 700; line-height: 1.1; }
+.card-value.pos { color: var(--green); }
+.card-value.neg { color: var(--red); }
+.card-value.neu { color: var(--accent); }
+.card-delta { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+/* ── Section header ── */
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.section-title {
+  font-family: var(--font-head);
+  font-size: 15px;
+  font-weight: 600;
+}
+.section-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+/* ── Filtros ── */
+.filter-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.filter-select {
+  padding: 6px 10px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r);
+  background: #fff;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.filter-input {
+  padding: 6px 10px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r);
+  background: #fff;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink);
+  min-width: 130px;
+}
+
+/* ── Tabela ── */
+.table-wrap {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  overflow-x: auto;
+}
+table { width: 100%; border-collapse: collapse; min-width: 600px; }
+thead th {
+  background: var(--paper2);
+  padding: 9px 12px;
+  text-align: left;
+  font-size: 10px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-weight: 500;
+  white-space: nowrap;
+}
+thead th.r { text-align: right; }
+tbody tr { border-bottom: 1px solid #f0ede8; }
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: #faf9f7; }
+tbody td { padding: 9px 12px; font-size: 12px; vertical-align: middle; }
+tbody td.r { text-align: right; font-variant-numeric: tabular-nums; }
+.valor-pos { color: var(--green); font-weight: 500; }
+.valor-neg { color: var(--red); font-weight: 500; }
+.valor-neu { color: var(--accent); font-weight: 500; }
+
+.empty-row td { text-align: center; color: var(--muted); padding: 32px; font-size: 13px; }
+
+/* ── Badges ── */
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+.badge-eucalipto { background: #e8f5ef; color: #1a6b45; }
+.badge-pinus     { background: #fef8ec; color: #92400e; }
+.badge-outro     { background: var(--paper2); color: var(--muted); }
+.badge-processo  { background: #eef2fb; color: #1d4ed8; }
+.badge-toras     { background: #fde8e0; color: #a03010; }
+.badge-cavacos   { background: #f3f0ff; color: #5b21b6; }
+.badge-pago      { background: var(--green-lt); color: var(--green); }
+.badge-pendente  { background: var(--yellow-lt); color: #92400e; }
+.badge-recebido  { background: var(--green-lt); color: var(--green); }
+.badge-cancelado { background: var(--red-lt); color: var(--red); }
+
+/* ── Modal ── */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15,14,17,.55);
+  z-index: 100;
+  align-items: flex-start;
+  justify-content: center;
+  overflow-y: auto;
+  padding: 24px 12px;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: #fff;
+  border-radius: 10px;
+  padding: 28px;
+  width: 600px;
+  max-width: 95vw;
+  box-shadow: 0 20px 60px rgba(0,0,0,.2);
+  animation: slideUp .2s ease;
+  margin: auto;
+}
+.modal.modal-sm { width: 460px; }
+@keyframes slideUp { from { opacity:0; transform:translateY(16px); } }
+.modal-title {
+  font-family: var(--font-head);
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.modal-close { cursor: pointer; color: var(--muted); font-size: 20px; line-height: 1; }
+.modal-close:hover { color: var(--ink); }
+
+/* ── Form ── */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-grid.single { grid-template-columns: 1fr; }
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-group.span2 { grid-column: span 2; }
+label { font-size: 11px; color: var(--muted); letter-spacing: .04em; }
+input, select, textarea {
+  padding: 8px 10px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink);
+  background: #fff;
+  transition: border-color .15s;
+  width: 100%;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+textarea { resize: vertical; min-height: 60px; }
+
+.form-section {
+  background: #f8f7f5;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 14px;
+  margin-bottom: 14px;
+}
+.form-section-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.form-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--ink);
+  user-select: none;
+}
+input[type="checkbox"] { width: auto; cursor: pointer; }
+
+.calc-preview {
+  background: var(--green-lt);
+  border: 1px solid #b7dfc8;
+  border-radius: var(--r);
+  padding: 10px 14px;
+  margin-top: 12px;
+  font-size: 12px;
+}
+.calc-preview-label { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 4px; }
+.calc-preview-value { font-family: var(--font-head); font-size: 20px; font-weight: 700; color: var(--green); }
+.calc-row { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+.modal-footer {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+/* ── Auth ── */
+.auth-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0f1f15;
+}
+.auth-box {
+  background: #fff;
+  border-radius: 12px;
+  padding: 40px 36px;
+  width: 380px;
+  max-width: 92vw;
+  box-shadow: 0 24px 64px rgba(0,0,0,.3);
+}
+.auth-logo {
+  font-family: var(--font-head);
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+.auth-sub { font-size: 12px; color: var(--muted); margin-bottom: 28px; }
+.auth-box input {
+  margin-bottom: 12px;
+  display: block;
+}
+.auth-error { color: var(--red); font-size: 12px; margin-top: 8px; min-height: 18px; }
+.btn-google {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r);
+  background: #fff;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color .15s, box-shadow .15s;
+}
+.btn-google:hover { border-color: #4285F4; box-shadow: 0 0 0 3px rgba(66,133,244,.12); }
+
+/* ── Toast ── */
+.toast-area { position: fixed; bottom: 24px; right: 24px; z-index: 200; display: flex; flex-direction: column; gap: 8px; }
+.toast {
+  background: var(--ink);
+  color: #fff;
+  padding: 10px 18px;
+  border-radius: var(--r);
+  font-size: 13px;
+  animation: toastIn .2s ease;
+  max-width: 320px;
+}
+.toast.success { background: var(--green); }
+.toast.error   { background: var(--red); }
+@keyframes toastIn { from { opacity:0; transform:translateX(20px); } }
+
+/* ── Totals row ── */
+.table-total {
+  background: var(--paper2);
+  border-top: 2px solid var(--border);
+}
+.table-total td {
+  font-weight: 600;
+  font-size: 12px;
+  padding: 10px 12px;
+}
+
+/* ── Auth overlays ── */
+.auth-switch { font-size: 12px; color: var(--muted); text-align: center; margin-top: 16px; }
+.auth-switch a { color: var(--accent); cursor: pointer; text-decoration: underline; }
+.auth-panel { display: none; }
+.auth-panel.visible { display: block; }
+.auth-ok { color: var(--green); font-size: 12px; margin-top: 8px; min-height: 18px; }
+
+.status-overlay {
+  position: fixed; inset: 0;
+  background: #0f1f15;
+  display: none;
+  align-items: center; justify-content: center;
+  z-index: 999;
+}
+.status-overlay.open { display: flex; }
+.status-box {
+  background: #fff; border-radius: 12px; padding: 40px 36px;
+  width: 380px; max-width: 92vw; text-align: center;
+  box-shadow: 0 24px 64px rgba(0,0,0,.3);
+}
+.status-icon { font-size: 40px; margin-bottom: 12px; }
+.status-title { font-family: var(--font-head); font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+.status-sub { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+/* ── Admin ── */
+.user-card {
+  background: #fff; border: 1px solid var(--border); border-radius: var(--r);
+  padding: 14px 18px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+}
+.user-avatar {
+  width: 38px; height: 38px; border-radius: 50%; object-fit: cover;
+  background: var(--paper2); flex-shrink: 0;
+}
+.perm-check {
+  display: flex; align-items: center; gap: 4px; font-size: 11px; cursor: pointer;
+  background: var(--paper2); padding: 3px 8px; border-radius: 10px;
+}
+
+/* ── Import Excel ── */
+.import-zone {
+  border: 2px dashed var(--border); border-radius: var(--r); padding: 28px;
+  text-align: center; cursor: pointer; transition: border-color .15s, background .15s;
+}
+.import-zone:hover { border-color: var(--accent); background: var(--green-lt); }
+.import-zone-icon { font-size: 32px; margin-bottom: 8px; }
+.import-zone-label { font-size: 13px; font-weight: 500; }
+.import-zone-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+/* ── GDrive sync ── */
+#syncDot.connected { background: var(--green) !important; }
+#syncDot.syncing   { background: var(--yellow) !important; animation: pulse .8s infinite alternate; }
+#syncDot.error     { background: var(--red) !important; }
+#syncLabel.connected { color: var(--green); }
+#syncLabel.error     { color: var(--red); }
+@keyframes pulse { to { opacity:.4; } }
+.gdrive-test-ok  { background: var(--green-lt); color: var(--green); }
+.gdrive-test-err { background: var(--red-lt);   color: var(--red); }
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .sidebar { display: none; }
+  .content { padding: 16px; }
+  .topbar { padding: 12px 16px; }
+  .cards-row { grid-template-columns: 1fr 1fr; }
+  .form-grid { grid-template-columns: 1fr; }
+  .form-group.span2 { grid-column: span 1; }
+}
+</style>
+</head>
+<body>
+<a href="../index.html" title="Voltar ao Portal LORS" style="position:fixed;top:10px;left:10px;z-index:99999;display:flex;align-items:center;gap:6px;background:#0f0e11;color:#f5f3ee;font:500 12px 'DM Mono',monospace;padding:6px 10px;border-radius:6px;text-decoration:none;opacity:.55;box-shadow:0 2px 8px rgba(0,0,0,.15)" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=.55">&larr; Portal</a>
+
+<!-- AUTH -->
+<div id="authScreen" class="auth-screen" style="display:none">
+  <div class="auth-box">
+    <div class="auth-logo">🌲 LORS Madeiras</div>
+    <div class="auth-sub">Sistema de gestão de madeira própria</div>
+
+    <!-- Painel Login -->
+    <div id="panelLogin" class="auth-panel visible">
+      <input type="email" id="authEmail" placeholder="E-mail" />
+      <input type="password" id="authPass" placeholder="Senha" />
+      <button class="btn btn-primary" style="width:100%;justify-content:center;margin-bottom:0" onclick="signIn()">Entrar</button>
+      <div style="display:flex;align-items:center;gap:10px;margin:14px 0">
+        <div style="flex:1;height:1px;background:var(--border)"></div>
+        <span style="font-size:11px;color:var(--muted)">ou</span>
+        <div style="flex:1;height:1px;background:var(--border)"></div>
+      </div>
+      <button class="btn-google" onclick="signInGoogle()">
+        <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z"/><path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.964 10.707A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.707V4.961H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.039l3.007-2.332z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.961L3.964 6.293C4.672 4.166 6.656 3.58 9 3.58z"/></svg>
+        Entrar com Google
+      </button>
+      <div class="auth-error" id="authErr"></div>
+      <div class="auth-switch">Não tem acesso? <a onclick="mostrarSolicitar()">Solicitar acesso</a></div>
+    </div>
+
+    <!-- Painel Solicitar Acesso -->
+    <div id="panelSolicitar" class="auth-panel">
+      <input type="text"  id="cadNome"     placeholder="Seu nome completo" style="margin-bottom:10px" />
+      <input type="email" id="cadEmail"    placeholder="E-mail" style="margin-bottom:10px" />
+      <input type="password" id="cadSenha" placeholder="Senha (mín. 6 caracteres)" style="margin-bottom:10px" />
+      <input type="password" id="cadConf"  placeholder="Confirmar senha" style="margin-bottom:10px" />
+      <button class="btn btn-primary" id="btnSolicitar" style="width:100%;justify-content:center" onclick="solicitarAcesso()">Solicitar acesso</button>
+      <div class="auth-error" id="cadErr"></div>
+      <div class="auth-ok"   id="cadOk"></div>
+      <div class="auth-switch"><a onclick="mostrarLogin()">← Voltar ao login</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- PENDENTE -->
+<div class="status-overlay" id="pendingOverlay">
+  <div class="status-box">
+    <div class="status-icon">⏳</div>
+    <div class="status-title">Acesso Pendente</div>
+    <div class="status-sub" id="pendingInfo">Sua solicitação foi enviada ao administrador.<br>Aguarde a aprovação para acessar o sistema.</div>
+    <button class="btn" style="margin-top:20px" onclick="auth.signOut()">Sair</button>
+  </div>
+</div>
+
+<!-- BLOQUEADO -->
+<div class="status-overlay" id="blockedOverlay">
+  <div class="status-box">
+    <div class="status-icon" style="color:var(--red)">🚫</div>
+    <div class="status-title" style="color:var(--red)">Acesso Bloqueado</div>
+    <div class="status-sub">Seu acesso foi revogado pelo administrador.<br>Entre em contato caso acredite ser um engano.</div>
+    <button class="btn" style="margin-top:20px" onclick="auth.signOut()">Sair</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="appShell" class="app" style="display:none">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-main">🌲 LORS<br>Madeiras</div>
+      <span class="logo-tag">Madeira Própria</span>
+    </div>
+    <nav class="nav">
+      <div class="nav-section">Visão Geral</div>
+      <div class="nav-item active" onclick="navTo('dashboard')">
+        <span class="nav-icon">📊</span> Dashboard
+      </div>
+      <div class="nav-section">Operações</div>
+      <div class="nav-item" id="navEntradas" onclick="navTo('entradas')">
+        <span class="nav-icon">📥</span> Entradas
+      </div>
+      <div class="nav-item" id="navSaidas" onclick="navTo('saidas')">
+        <span class="nav-icon">📤</span> Saídas
+      </div>
+      <div class="nav-section">Financeiro</div>
+      <div class="nav-item" id="navPagamentos" onclick="navTo('pagamentos')">
+        <span class="nav-icon">💸</span> Pagamentos
+      </div>
+      <div class="nav-item" id="navRecebimentos" onclick="navTo('recebimentos')">
+        <span class="nav-icon">💰</span> Recebimentos
+      </div>
+      <div class="nav-section">Sistema</div>
+      <div class="nav-item" id="navAdmin" style="display:none" onclick="navTo('admin')">
+        <span class="nav-icon">👥</span> Usuários
+      </div>
+      <div class="nav-item" id="navImport" style="display:none" onclick="navTo('importar')">
+        <span class="nav-icon">📂</span> Importar Excel
+      </div>
+    </nav>
+    <div class="nav-foot">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+        <img id="navAvatar" src="" style="width:30px;height:30px;border-radius:50%;object-fit:cover;background:rgba(255,255,255,.1)" onerror="this.style.display='none'">
+        <div>
+          <div id="navUserName" style="font-size:12px;color:rgba(255,255,255,.7);font-weight:500"></div>
+          <div id="navUserRole" style="font-size:10px;color:rgba(255,255,255,.35)"></div>
+        </div>
+      </div>
+      <a onclick="signOut()" style="font-size:11px">Sair</a>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <div class="page-title" id="pageTitle">Dashboard</div>
+        <div class="page-sub" id="pageSub">Visão geral das operações</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div id="syncStatus" onclick="abrirGDriveConfig()" style="display:none;align-items:center;gap:6px;cursor:pointer;font-size:11px;color:var(--muted);padding:6px 10px;border:1px solid var(--border);border-radius:var(--r);background:#fff;user-select:none">
+          <span id="syncDot" style="width:7px;height:7px;border-radius:50%;background:var(--border);display:inline-block;transition:background .3s"></span>
+          <span id="syncLabel">Google Drive</span>
+          <span id="syncNowBtn" onclick="event.stopPropagation();sincronizarGDrive()" style="display:none;margin-left:2px;font-size:13px" title="Sincronizar agora">↺</span>
+        </div>
+        <div id="topbarActions"></div>
+      </div>
+    </div>
+    <div class="content" id="pageContent"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast-area" id="toastArea"></div>
+
+<!-- MODAL ENTRADA -->
+<div class="modal-overlay" id="modalEntrada">
+  <div class="modal">
+    <div class="modal-title">
+      <span id="modalEntradaTitulo">Nova Entrada</span>
+      <span class="modal-close" onclick="closeModal('modalEntrada')">×</span>
+    </div>
+    <div class="form-section">
+      <div class="form-section-title">📋 Identificação</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Data *</label>
+          <input type="date" id="eData">
+        </div>
+        <div class="form-group">
+          <label>Fornecedor *</label>
+          <input type="text" id="eFornecedor" placeholder="Nome da fazenda/fornecedor">
+        </div>
+        <div class="form-group">
+          <label>Espécie *</label>
+          <select id="eEspecie" onchange="toggleEspecieObs()">
+            <option value="">Selecione…</option>
+            <option value="eucalipto">Eucalipto</option>
+            <option value="pinus">Pinus</option>
+            <option value="outro">Outro</option>
+          </select>
+        </div>
+        <div class="form-group" id="eEspecieObsGroup" style="display:none">
+          <label>Qual espécie?</label>
+          <input type="text" id="eEspecieObs" placeholder="Descreva a espécie">
+        </div>
+        <div class="form-group">
+          <label>Classe *</label>
+          <select id="eClasse" onchange="toggleClasseObs()">
+            <option value="">Selecione…</option>
+            <option value="processo">Processo</option>
+            <option value="toras">Toras</option>
+            <option value="cavacos">Cavacos</option>
+            <option value="outro">Outro</option>
+          </select>
+        </div>
+        <div class="form-group" id="eClasseObsGroup" style="display:none">
+          <label>Qual classe?</label>
+          <input type="text" id="eClasseObs" placeholder="Descreva a classe">
+        </div>
+        <div class="form-group">
+          <label>Volume (ton) *</label>
+          <input type="number" id="eVolume" placeholder="0,00" step="0.01" min="0" oninput="calcEntrada()">
+        </div>
+        <div class="form-group">
+          <label>Unidade</label>
+          <select id="eUnidade">
+            <option value="ton">Toneladas (ton)</option>
+            <option value="m3">Metros cúbicos (m³)</option>
+            <option value="st">Esteres (st)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">🌳 Madeira (custo de aquisição)</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Valor Madeira (R$/ton) *</label>
+          <input type="number" id="eValMadeiraTon" placeholder="0,00" step="0.01" min="0" oninput="calcEntrada()">
+        </div>
+        <div class="form-group">
+          <label>Total Madeira (R$)</label>
+          <input type="text" id="eValMadeiraTotal" readonly style="background:#f8f7f5;color:var(--muted)">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">🪚 Colheita / Carregamento</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Prestador</label>
+          <input type="text" id="ePrestColheita" placeholder="Nome do prestador">
+        </div>
+        <div class="form-group">
+          <label>Valor Colheita/Carreg. (R$/ton)</label>
+          <input type="number" id="eValColheitaTon" placeholder="0,00" step="0.01" min="0" oninput="calcEntrada()">
+        </div>
+        <div class="form-group">
+          <label>Total Colheita/Carreg. (R$)</label>
+          <input type="text" id="eValColheitaTotal" readonly style="background:#f8f7f5;color:var(--muted)">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">
+        <label class="form-toggle">
+          <input type="checkbox" id="eTemTransbordo" onchange="toggleTransbordo()"> Transbordo
+        </label>
+      </div>
+      <div id="eTransbordoFields" style="display:none">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Prestador Transbordo</label>
+            <input type="text" id="ePrestTransbordo" placeholder="Nome do prestador">
+          </div>
+          <div class="form-group">
+            <label>Valor Transbordo (R$/ton)</label>
+            <input type="number" id="eValTransbordoTon" placeholder="0,00" step="0.01" min="0" oninput="calcEntrada()">
+          </div>
+          <div class="form-group">
+            <label>Total Transbordo (R$)</label>
+            <input type="text" id="eValTransbordoTotal" readonly style="background:#f8f7f5;color:var(--muted)">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">📝 Observações</div>
+      <div class="form-group">
+        <textarea id="eObs" placeholder="Observações opcionais…" rows="2"></textarea>
+      </div>
+    </div>
+
+    <div class="calc-preview" id="eCalcPreview">
+      <div class="calc-preview-label">Custo Total da Entrada</div>
+      <div class="calc-preview-value" id="eCalcTotal">R$ 0,00</div>
+      <div id="eCalcBreakdown"></div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modalEntrada')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveEntrada()">Salvar Entrada</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SAIDA -->
+<div class="modal-overlay" id="modalSaida">
+  <div class="modal">
+    <div class="modal-title">
+      <span id="modalSaidaTitulo">Nova Saída</span>
+      <span class="modal-close" onclick="closeModal('modalSaida')">×</span>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">📋 Identificação</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Data *</label>
+          <input type="date" id="sData">
+        </div>
+        <div class="form-group">
+          <label>Caminhão *</label>
+          <input type="text" id="sCaminhao" placeholder="Ex: LORS-01">
+        </div>
+        <div class="form-group">
+          <label>Espécie *</label>
+          <select id="sEspecie" onchange="toggleSaidaEspecieObs()">
+            <option value="">Selecione…</option>
+            <option value="eucalipto">Eucalipto</option>
+            <option value="pinus">Pinus</option>
+            <option value="outro">Outro</option>
+          </select>
+        </div>
+        <div class="form-group" id="sEspecieObsGroup" style="display:none">
+          <label>Qual espécie?</label>
+          <input type="text" id="sEspecieObs">
+        </div>
+        <div class="form-group">
+          <label>Classe *</label>
+          <select id="sClasse" onchange="toggleSaidaClasseObs()">
+            <option value="">Selecione…</option>
+            <option value="processo">Processo</option>
+            <option value="toras">Toras</option>
+            <option value="cavacos">Cavacos</option>
+            <option value="outro">Outro</option>
+          </select>
+        </div>
+        <div class="form-group" id="sClasseObsGroup" style="display:none">
+          <label>Qual classe?</label>
+          <input type="text" id="sClasseObs">
+        </div>
+        <div class="form-group">
+          <label>Volume (ton) *</label>
+          <input type="number" id="sVolume" placeholder="0,00" step="0.01" min="0" oninput="calcSaida()">
+        </div>
+        <div class="form-group">
+          <label>Unidade</label>
+          <select id="sUnidade">
+            <option value="ton">Toneladas (ton)</option>
+            <option value="m3">Metros cúbicos (m³)</option>
+            <option value="st">Esteres (st)</option>
+          </select>
+        </div>
+        <div class="form-group span2">
+          <label>Destino / Cliente *</label>
+          <input type="text" id="sDestino" placeholder="Ex: Klabin / Dissenha">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">💵 Faturamento</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Valor Madeira (R$/ton) *</label>
+          <input type="number" id="sValMadeiraTon" placeholder="0,00" step="0.01" min="0" oninput="calcSaida()">
+        </div>
+        <div class="form-group">
+          <label>Receita Madeira (R$)</label>
+          <input type="text" id="sValMadeiraTotal" readonly style="background:#f8f7f5;color:var(--muted)">
+        </div>
+        <div class="form-group">
+          <label>Emitente NF</label>
+          <input type="text" id="sEmitente" placeholder="Empresa emissora">
+        </div>
+        <div class="form-group">
+          <label>Nº NF</label>
+          <input type="text" id="sNfNumero" placeholder="000000">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title">📝 Observações</div>
+      <div class="form-group">
+        <textarea id="sObs" placeholder="Observações opcionais…" rows="2"></textarea>
+      </div>
+    </div>
+
+    <div class="calc-preview" id="sCalcPreview" style="background: #e8f5ef; border-color: #b7dfc8;">
+      <div class="calc-preview-label">Receita da Saída</div>
+      <div class="calc-preview-value" id="sCalcTotal">R$ 0,00</div>
+      <div id="sCalcBreakdown"></div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modalSaida')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveSaida()">Salvar Saída</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PAGAMENTO -->
+<div class="modal-overlay" id="modalPagamento">
+  <div class="modal modal-sm">
+    <div class="modal-title">
+      <span id="modalPagTitulo">Novo Pagamento</span>
+      <span class="modal-close" onclick="closeModal('modalPagamento')">×</span>
+    </div>
+    <div class="form-grid single">
+      <div class="form-group">
+        <label>Data *</label>
+        <input type="date" id="pData">
+      </div>
+      <div class="form-group">
+        <label>Parceiro / Fornecedor *</label>
+        <input type="text" id="pParceiro" placeholder="Nome">
+      </div>
+      <div class="form-group">
+        <label>Valor (R$) *</label>
+        <input type="number" id="pValor" placeholder="0,00" step="0.01" min="0">
+      </div>
+      <div class="form-group">
+        <label>Referência</label>
+        <input type="text" id="pReferencia" placeholder="Ex: 21,66ton eucalipto">
+      </div>
+      <div class="form-group">
+        <label>Status</label>
+        <select id="pStatus">
+          <option value="pendente">Pendente</option>
+          <option value="pago">Pago</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Observações</label>
+        <textarea id="pObs" rows="2"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modalPagamento')">Cancelar</button>
+      <button class="btn btn-primary" onclick="savePagamento()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL RECEBIMENTO -->
+<div class="modal-overlay" id="modalRecebimento">
+  <div class="modal modal-sm">
+    <div class="modal-title">
+      <span id="modalRecTitulo">Novo Recebimento</span>
+      <span class="modal-close" onclick="closeModal('modalRecebimento')">×</span>
+    </div>
+    <div class="form-grid single">
+      <div class="form-group">
+        <label>Data *</label>
+        <input type="date" id="rData">
+      </div>
+      <div class="form-group">
+        <label>Parceiro / Cliente *</label>
+        <input type="text" id="rParceiro" placeholder="Nome">
+      </div>
+      <div class="form-group">
+        <label>Valor (R$) *</label>
+        <input type="number" id="rValor" placeholder="0,00" step="0.01" min="0">
+      </div>
+      <div class="form-group">
+        <label>Referência</label>
+        <input type="text" id="rReferencia" placeholder="Ex: NF 000123">
+      </div>
+      <div class="form-group">
+        <label>Status</label>
+        <select id="rStatus">
+          <option value="pendente">Pendente</option>
+          <option value="recebido">Recebido</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Observações</label>
+        <textarea id="rObs" rows="2"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modalRecebimento')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveRecebimento()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL GOOGLE DRIVE -->
+<div class="modal-overlay" id="modalGDrive">
+  <div class="modal modal-sm">
+    <div class="modal-title">
+      <span>☁ Google Drive Sync</span>
+      <span class="modal-close" onclick="closeModal('modalGDrive')">×</span>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:16px">
+      Cole abaixo a URL do Apps Script implantado no Google Drive. Os dados serão sincronizados automaticamente a cada alteração.
+    </div>
+    <div class="form-group" style="margin-bottom:12px">
+      <label>URL do Apps Script</label>
+      <input type="url" id="gdriveUrl" placeholder="https://script.google.com/macros/s/…/exec">
+    </div>
+    <div class="form-group" style="margin-bottom:12px">
+      <label class="form-toggle">
+        <input type="checkbox" id="gdriveSyncAuto" checked> Sincronizar automaticamente ao salvar
+      </label>
+    </div>
+    <div id="gdriveTestResult" style="display:none;font-size:12px;padding:8px 10px;border-radius:var(--r);margin-bottom:12px"></div>
+    <div style="background:var(--paper2);border-radius:var(--r);padding:12px;margin-bottom:16px">
+      <div style="font-size:11px;font-weight:600;margin-bottom:6px">Como configurar:</div>
+      <ol style="font-size:11px;color:var(--muted);padding-left:16px;line-height:1.8">
+        <li>Abra <strong>script.google.com</strong> e crie um novo projeto</li>
+        <li>Clique em <strong>"Copiar código"</strong> abaixo e cole no editor</li>
+        <li>Clique em <strong>Implantar → Nova implantação</strong></li>
+        <li>Tipo: <em>App da Web</em> · Acesso: <em>Qualquer pessoa</em></li>
+        <li>Cole a URL gerada no campo acima</li>
+      </ol>
+      <button class="btn btn-sm" style="margin-top:8px;width:100%;justify-content:center" onclick="copiarAppsScript()">📋 Copiar código do Apps Script</button>
+    </div>
+    <div class="modal-footer" style="flex-wrap:wrap;gap:8px">
+      <button class="btn btn-danger btn-sm" id="btnDesconectar" onclick="desconectarGDrive()" style="display:none">Desconectar</button>
+      <button class="btn btn-sm" onclick="testarConexao()">Testar conexão</button>
+      <button class="btn" onclick="closeModal('modalGDrive')">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarGDriveConfig()">Salvar e conectar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CONFIRMAR EXCLUSÃO -->
+<div class="modal-overlay" id="modalDel">
+  <div class="modal modal-sm">
+    <div class="modal-title">
+      <span>Confirmar exclusão</span>
+      <span class="modal-close" onclick="closeModal('modalDel')">×</span>
+    </div>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:20px">Tem certeza que deseja excluir este registro? Esta ação não pode ser desfeita.</p>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('modalDel')">Cancelar</button>
+      <button class="btn btn-danger" id="btnDelConfirm">Excluir</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// FIREBASE
+// ═══════════════════════════════════════════════════════════════
+const ADMIN_EMAIL = 'luizotaviomreis@gmail.com';
+
+firebase.initializeApp({
+  apiKey: "AIzaSyBS-5KmteYrFMyGpdiJR95qu2smdhOIaFo",
+  authDomain: "lors-transportes.firebaseapp.com",
+  projectId: "lors-transportes",
+  storageBucket: "lors-transportes.firebasestorage.app",
+  messagingSenderId: "154122701067",
+  appId: "1:154122701067:web:1e63fd0630a0fa8551ba0e"
+});
+
+const auth = firebase.auth();
+const db   = firebase.firestore();
+
+// Collections prefixed com mad_ para não conflitar com LORS financeiro
+const COL_ENTRADAS     = 'mad_entradas';
+const COL_SAIDAS       = 'mad_saidas';
+const COL_PAGAMENTOS   = 'mad_pagamentos';
+const COL_RECEBIMENTOS = 'mad_recebimentos';
+
+// ═══════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════
+let currentPage = 'dashboard';
+let entradas = [], saidas = [], pagamentos = [], recebimentos = [];
+let editingId = null;
+let unsubs = [];
+
+// ═══════════════════════════════════════════════════════════════
+// STATE — usuário logado
+// ═══════════════════════════════════════════════════════════════
+let currentUser = null;
+
+// ═══════════════════════════════════════════════════════════════
+// AUTH
+// ═══════════════════════════════════════════════════════════════
+auth.onAuthStateChanged(async user => {
+  // Limpa overlays
+  ['pendingOverlay','blockedOverlay'].forEach(id =>
+    document.getElementById(id).classList.remove('open'));
+
+  if (!user) {
+    document.getElementById('authScreen').style.display = 'flex';
+    document.getElementById('appShell').style.display  = 'none';
+    unsubs.forEach(u => u()); unsubs = [];
+    currentUser = null;
+    return;
+  }
+
+  const isAdmin = user.email === ADMIN_EMAIL;
+  const ref     = db.collection('mad_users').doc(user.uid);
+  let snap      = await ref.get();
+
+  if (isAdmin) {
+    if (!snap.exists) {
+      await ref.set({
+        email: user.email, name: user.displayName || 'Admin',
+        photoURL: user.photoURL || '', role: 'admin', status: 'approved',
+        permissions: { entradas:true, saidas:true, pagamentos:true, recebimentos:true },
+        criadoEm: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    } else if (snap.data().status !== 'approved') {
+      await ref.update({ status: 'approved', role: 'admin' });
+    }
+    currentUser = { uid: user.uid, email: user.email,
+      name: user.displayName || 'Admin', photoURL: user.photoURL || '',
+      role: 'admin', status: 'approved',
+      permissions: { entradas:true, saidas:true, pagamentos:true, recebimentos:true } };
+  } else {
+    // Primeiro login Google → cria doc pendente
+    if (!snap.exists) {
+      await ref.set({
+        email: user.email, name: user.displayName || user.email,
+        photoURL: user.photoURL || '', role: 'viewer', status: 'pending',
+        permissions: { entradas:true, saidas:true, pagamentos:true, recebimentos:true },
+        criadoEm: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      snap = await ref.get();
+    }
+    const ud = snap.data();
+    currentUser = { uid: user.uid, email: user.email,
+      name: ud.name || user.displayName || user.email,
+      photoURL: ud.photoURL || user.photoURL || '', ...ud };
+
+    if (ud.status === 'pending') {
+      document.getElementById('pendingInfo').textContent =
+        `${ud.name || user.email} — ${user.email}\nSua solicitação foi enviada ao administrador. Aguarde a aprovação.`;
+      document.getElementById('pendingOverlay').classList.add('open');
+      document.getElementById('authScreen').style.display = 'none';
+      return;
+    }
+    if (ud.status === 'blocked') {
+      document.getElementById('blockedOverlay').classList.add('open');
+      document.getElementById('authScreen').style.display = 'none';
+      return;
+    }
+  }
+
+  document.getElementById('authScreen').style.display = 'none';
+  document.getElementById('appShell').style.display   = 'flex';
+  applyUserUI();
+  startListeners();
+  navTo('dashboard');
+});
+
+function applyUserUI() {
+  const u = currentUser;
+  document.getElementById('navAvatar').src      = u.photoURL || '';
+  document.getElementById('navUserName').textContent = u.name || u.email;
+  document.getElementById('navUserRole').textContent =
+    u.role === 'admin' ? 'Administrador' : u.role === 'editor' ? 'Editor' : 'Visualizador';
+  if (u.role === 'admin') {
+    document.getElementById('navAdmin').style.display  = 'flex';
+    document.getElementById('navImport').style.display = 'flex';
+  }
+  // Permissões por seção (não-admin)
+  if (u.role !== 'admin' && u.permissions) {
+    const map = { entradas:'navEntradas', saidas:'navSaidas', pagamentos:'navPagamentos', recebimentos:'navRecebimentos' };
+    Object.entries(map).forEach(([k, id]) => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = u.permissions[k] === false ? 'none' : 'flex';
+    });
+  }
+  initSyncUI();
+}
+
+function signIn() {
+  const email = document.getElementById('authEmail').value.trim();
+  const pass  = document.getElementById('authPass').value;
+  document.getElementById('authErr').textContent = '';
+  auth.signInWithEmailAndPassword(email, pass)
+    .catch(() => { document.getElementById('authErr').textContent = 'E-mail ou senha inválidos.'; });
+}
+function signInGoogle() {
+  document.getElementById('authErr').textContent = '';
+  const provider = new firebase.auth.GoogleAuthProvider();
+  auth.signInWithPopup(provider)
+    .catch(e => { document.getElementById('authErr').textContent = 'Erro: ' + e.message; });
+}
+function signOut() { auth.signOut(); }
+
+function mostrarSolicitar() {
+  document.getElementById('panelLogin').classList.remove('visible');
+  document.getElementById('panelSolicitar').classList.add('visible');
+}
+function mostrarLogin() {
+  document.getElementById('panelSolicitar').classList.remove('visible');
+  document.getElementById('panelLogin').classList.add('visible');
+}
+
+async function solicitarAcesso() {
+  const nome  = document.getElementById('cadNome').value.trim();
+  const email = document.getElementById('cadEmail').value.trim();
+  const senha = document.getElementById('cadSenha').value;
+  const conf  = document.getElementById('cadConf').value;
+  const errEl = document.getElementById('cadErr');
+  const okEl  = document.getElementById('cadOk');
+  const btn   = document.getElementById('btnSolicitar');
+  errEl.textContent = ''; okEl.textContent = '';
+  if (!nome)            { errEl.textContent = 'Informe seu nome.'; return; }
+  if (!email)           { errEl.textContent = 'Informe o e-mail.'; return; }
+  if (senha.length < 6) { errEl.textContent = 'Senha deve ter ao menos 6 caracteres.'; return; }
+  if (senha !== conf)   { errEl.textContent = 'As senhas não conferem.'; return; }
+  btn.disabled = true; btn.textContent = 'Enviando…';
+  try {
+    const cred = await auth.createUserWithEmailAndPassword(email, senha);
+    await cred.user.updateProfile({ displayName: nome });
+    await db.collection('mad_users').doc(cred.user.uid).set({
+      email, name: nome, photoURL: '', role: 'viewer', status: 'pending',
+      permissions: { entradas:true, saidas:true, pagamentos:true, recebimentos:true },
+      criadoEm: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    await auth.signOut();
+    okEl.textContent = '✓ Solicitação enviada! Aguarde a aprovação do administrador.';
+    ['cadNome','cadEmail','cadSenha','cadConf'].forEach(id => document.getElementById(id).value = '');
+  } catch(err) {
+    const msgs = { 'auth/email-already-in-use':'Este e-mail já está cadastrado.', 'auth/invalid-email':'E-mail inválido.' };
+    errEl.textContent = msgs[err.code] || 'Erro: ' + err.message;
+  }
+  btn.disabled = false; btn.textContent = 'Solicitar acesso';
+}
+
+document.getElementById('authPass').addEventListener('keydown', e => { if (e.key === 'Enter') signIn(); });
+
+// ═══════════════════════════════════════════════════════════════
+// REALTIME LISTENERS
+// ═══════════════════════════════════════════════════════════════
+function startListeners() {
+  unsubs.push(
+    db.collection(COL_ENTRADAS).orderBy('data','desc').onSnapshot(s => {
+      entradas = s.docs.map(d => ({id: d.id, ...d.data()}));
+      if (currentPage === 'entradas') renderEntradas();
+      if (currentPage === 'dashboard') renderDashboard();
+    })
+  );
+  unsubs.push(
+    db.collection(COL_SAIDAS).orderBy('data','desc').onSnapshot(s => {
+      saidas = s.docs.map(d => ({id: d.id, ...d.data()}));
+      if (currentPage === 'saidas') renderSaidas();
+      if (currentPage === 'dashboard') renderDashboard();
+    })
+  );
+  unsubs.push(
+    db.collection(COL_PAGAMENTOS).orderBy('data','desc').onSnapshot(s => {
+      pagamentos = s.docs.map(d => ({id: d.id, ...d.data()}));
+      if (currentPage === 'pagamentos') renderPagamentos();
+      if (currentPage === 'dashboard') renderDashboard();
+    })
+  );
+  unsubs.push(
+    db.collection(COL_RECEBIMENTOS).orderBy('data','desc').onSnapshot(s => {
+      recebimentos = s.docs.map(d => ({id: d.id, ...d.data()}));
+      if (currentPage === 'recebimentos') renderRecebimentos();
+      if (currentPage === 'dashboard') renderDashboard();
+    })
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════════════
+const pages = {
+  dashboard:    { title: 'Dashboard',      sub: 'Visão geral das operações' },
+  entradas:     { title: 'Entradas',       sub: 'Compras e custos de aquisição de madeira' },
+  saidas:       { title: 'Saídas',         sub: 'Vendas e faturamento de cargas' },
+  pagamentos:   { title: 'Pagamentos',     sub: 'Controle de pagamentos a fornecedores' },
+  recebimentos: { title: 'Recebimentos',   sub: 'Controle de recebimentos de clientes' },
+  admin:        { title: 'Usuários',       sub: 'Gerenciamento de acesso ao sistema' },
+  importar:     { title: 'Importar Excel', sub: 'Importar dados da planilha LORS Madeiras.xlsx' },
+};
+
+function navTo(page) {
+  currentPage = page;
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(el => {
+    if (el.getAttribute('onclick') === `navTo('${page}')`) el.classList.add('active');
+  });
+  document.getElementById('pageTitle').textContent = pages[page].title;
+  document.getElementById('pageSub').textContent   = pages[page].sub;
+  const acts = document.getElementById('topbarActions');
+  acts.innerHTML = '';
+  const renders = {
+    dashboard:    renderDashboard,
+    entradas:     renderEntradas,
+    saidas:       renderSaidas,
+    pagamentos:   renderPagamentos,
+    recebimentos: renderRecebimentos,
+    admin:        renderAdmin,
+    importar:     renderImportar,
+  };
+  renders[page]();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════════
+function fmt(v) {
+  return 'R$ ' + Number(v || 0).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function fmtTon(v) {
+  return Number(v || 0).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' ton';
+}
+function fmtDate(iso) {
+  if (!iso) return '—';
+  const [y,m,d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+function today() {
+  return new Date().toISOString().slice(0,10);
+}
+function especieLabel(e, obs) {
+  if (!e) return '—';
+  if (e === 'eucalipto') return 'Eucalipto';
+  if (e === 'pinus')     return 'Pinus';
+  return obs || e;
+}
+function classeLabel(c, obs) {
+  if (!c) return '—';
+  if (c === 'processo') return 'Processo';
+  if (c === 'toras')    return 'Toras';
+  if (c === 'cavacos')  return 'Cavacos';
+  return obs || c;
+}
+function especieBadge(e) {
+  const cls = e === 'eucalipto' ? 'badge-eucalipto' : e === 'pinus' ? 'badge-pinus' : 'badge-outro';
+  return `<span class="badge ${cls}">${especieLabel(e)}</span>`;
+}
+function classeBadge(c) {
+  const cls = c === 'processo' ? 'badge-processo' : c === 'toras' ? 'badge-toras' : c === 'cavacos' ? 'badge-cavacos' : 'badge-outro';
+  return `<span class="badge ${cls}">${classeLabel(c)}</span>`;
+}
+function statusBadge(s) {
+  const map = { pago:'badge-pago', pendente:'badge-pendente', recebido:'badge-recebido', cancelado:'badge-cancelado' };
+  const labels = { pago:'Pago', pendente:'Pendente', recebido:'Recebido', cancelado:'Cancelado' };
+  return `<span class="badge ${map[s]||'badge-outro'}">${labels[s]||s}</span>`;
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════════════
+function toast(msg, type = '') {
+  const area = document.getElementById('toastArea');
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = msg;
+  area.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+// receita real de uma saída: usa valMadeiraTotal (volume×madTon) ignorando frete histórico
+function recSaida(s) { return s.valMadeiraTotal || (s.volume * (s.valMadeiraTon||0)) || s.totalReceita || 0; }
+
+// ═══════════════════════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════════════════════
+function renderDashboard() {
+  const totalCustoEntradas  = entradas.reduce((s,e) => s + (e.totalValor||0), 0);
+  const totalVolEntradas    = entradas.reduce((s,e) => s + (e.volume||0), 0);
+  const totalRecSaidas      = saidas.reduce((s,e) => s + recSaida(e), 0);
+  const totalVolSaidas      = saidas.reduce((s,e) => s + (e.volume||0), 0);
+  const resultado           = totalRecSaidas - totalCustoEntradas;
+  const totalPagar          = pagamentos.filter(p => p.status === 'pendente').reduce((s,e) => s + (e.valor||0), 0);
+  const totalReceber        = recebimentos.filter(r => r.status === 'pendente').reduce((s,e) => s + (e.valor||0), 0);
+  const totalPago           = pagamentos.filter(p => p.status === 'pago').reduce((s,e) => s + (e.valor||0), 0);
+  const totalRecebido       = recebimentos.filter(r => r.status === 'recebido').reduce((s,e) => s + (e.valor||0), 0);
+
+  // Últimas entradas
+  const ults_e = entradas.slice(0,5);
+  const ults_s = saidas.slice(0,5);
+
+  document.getElementById('pageContent').innerHTML = `
+    <div class="cards-row" style="grid-template-columns: repeat(auto-fit, minmax(150px,1fr))">
+      <div class="card">
+        <div class="card-label">Volume Entrada</div>
+        <div class="card-value neu">${fmtTon(totalVolEntradas)}</div>
+        <div class="card-delta">${entradas.length} registro${entradas.length!==1?'s':''}</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Custo Total</div>
+        <div class="card-value neg">${fmt(totalCustoEntradas)}</div>
+        <div class="card-delta">aquisição + colheita</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Volume Saída</div>
+        <div class="card-value neu">${fmtTon(totalVolSaidas)}</div>
+        <div class="card-delta">${saidas.length} carga${saidas.length!==1?'s':''}</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Receita Total</div>
+        <div class="card-value pos">${fmt(totalRecSaidas)}</div>
+        <div class="card-delta">madeira + frete</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Resultado Bruto</div>
+        <div class="card-value ${resultado>=0?'pos':'neg'}">${fmt(resultado)}</div>
+        <div class="card-delta">receita − custo</div>
+      </div>
+      <div class="card">
+        <div class="card-label">A Pagar</div>
+        <div class="card-value neg">${fmt(totalPagar)}</div>
+        <div class="card-delta">${fmt(totalPago)} já pago</div>
+      </div>
+      <div class="card">
+        <div class="card-label">A Receber</div>
+        <div class="card-value pos">${fmt(totalReceber)}</div>
+        <div class="card-delta">${fmt(totalRecebido)} já recebido</div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;flex-wrap:wrap">
+      <div>
+        <div class="section-header">
+          <div class="section-title">Últimas Entradas</div>
+          <button class="btn btn-sm" onclick="navTo('entradas')">Ver todas →</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Data</th><th>Fornecedor</th><th>Espécie</th><th class="r">Volume</th><th class="r">Custo</th>
+            </tr></thead>
+            <tbody>
+              ${ults_e.length === 0 ? '<tr class="empty-row"><td colspan="5">Nenhuma entrada registrada</td></tr>' :
+                ults_e.map(e => `<tr>
+                  <td>${fmtDate(e.data)}</td>
+                  <td>${e.fornecedor||'—'}</td>
+                  <td>${especieBadge(e.especie)}</td>
+                  <td class="r">${fmtTon(e.volume)}</td>
+                  <td class="r valor-neg">${fmt(e.totalValor)}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <div class="section-header">
+          <div class="section-title">Últimas Saídas</div>
+          <button class="btn btn-sm" onclick="navTo('saidas')">Ver todas →</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Data</th><th>Destino</th><th>Espécie</th><th class="r">Volume</th><th class="r">Receita</th>
+            </tr></thead>
+            <tbody>
+              ${ults_s.length === 0 ? '<tr class="empty-row"><td colspan="5">Nenhuma saída registrada</td></tr>' :
+                ults_s.map(s => `<tr>
+                  <td>${fmtDate(s.data)}</td>
+                  <td>${s.destino||'—'}</td>
+                  <td>${especieBadge(s.especie)}</td>
+                  <td class="r">${fmtTon(s.volume)}</td>
+                  <td class="r valor-pos">${fmt(recSaida(s))}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ENTRADAS
+// ═══════════════════════════════════════════════════════════════
+function renderEntradas() {
+  document.getElementById('topbarActions').innerHTML =
+    `<button class="btn btn-primary" onclick="openModalEntrada()">＋ Nova Entrada</button>`;
+
+  const totalVol   = entradas.reduce((s,e) => s + (e.volume||0), 0);
+  const totalCusto = entradas.reduce((s,e) => s + (e.totalValor||0), 0);
+
+  document.getElementById('pageContent').innerHTML = `
+    <div class="cards-row" style="grid-template-columns:repeat(3,1fr)">
+      <div class="card">
+        <div class="card-label">Registros</div>
+        <div class="card-value neu">${entradas.length}</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Volume Total</div>
+        <div class="card-value neu">${fmtTon(totalVol)}</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Custo Total</div>
+        <div class="card-value neg">${fmt(totalCusto)}</div>
+      </div>
+    </div>
+    <div class="filter-bar">
+      <select class="filter-select" id="filtEspecie" onchange="renderEntradas()">
+        <option value="">Todas as espécies</option>
+        <option value="eucalipto">Eucalipto</option>
+        <option value="pinus">Pinus</option>
+        <option value="outro">Outro</option>
+      </select>
+      <select class="filter-select" id="filtClasse" onchange="renderEntradas()">
+        <option value="">Todas as classes</option>
+        <option value="processo">Processo</option>
+        <option value="toras">Toras</option>
+        <option value="cavacos">Cavacos</option>
+      </select>
+      <input class="filter-input" type="text" id="filtFornecedor" placeholder="Filtrar fornecedor…" oninput="renderEntradas()">
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Data</th>
+          <th>Fornecedor</th>
+          <th>Espécie</th>
+          <th>Classe</th>
+          <th class="r">Volume</th>
+          <th class="r">Madeira R$/ton</th>
+          <th class="r">Colheita R$/ton</th>
+          <th class="r">Transbordo R$/ton</th>
+          <th class="r">Custo Total</th>
+          <th></th>
+        </tr></thead>
+        <tbody id="tbodyEntradas"></tbody>
+      </table>
+    </div>
+  `;
+  applyFiltEntradas();
+}
+
+function applyFiltEntradas() {
+  const fe = (document.getElementById('filtEspecie')||{}).value || '';
+  const fc = (document.getElementById('filtClasse')||{}).value || '';
+  const ff = ((document.getElementById('filtFornecedor')||{}).value || '').toLowerCase();
+  let rows = entradas.filter(e =>
+    (!fe || e.especie === fe) &&
+    (!fc || e.classe === fc) &&
+    (!ff || (e.fornecedor||'').toLowerCase().includes(ff))
+  );
+  const tbody = document.getElementById('tbodyEntradas');
+  if (!tbody) return;
+  if (rows.length === 0) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="10">Nenhuma entrada encontrada</td></tr>';
+    return;
+  }
+  const totalVol   = rows.reduce((s,e) => s + (e.volume||0), 0);
+  const totalCusto = rows.reduce((s,e) => s + (e.totalValor||0), 0);
+  tbody.innerHTML = rows.map(e => `
+    <tr>
+      <td>${fmtDate(e.data)}</td>
+      <td>${e.fornecedor||'—'}</td>
+      <td>${especieBadge(e.especie)}</td>
+      <td>${classeBadge(e.classe)}</td>
+      <td class="r">${fmtTon(e.volume)}</td>
+      <td class="r">${e.valMadeiraTon ? fmt(e.valMadeiraTon) : '—'}</td>
+      <td class="r">${e.valColheitaTon ? fmt(e.valColheitaTon) : '—'}</td>
+      <td class="r">${e.temTransbordo && e.valTransbordoTon ? fmt(e.valTransbordoTon) : '—'}</td>
+      <td class="r valor-neg">${fmt(e.totalValor)}</td>
+      <td>
+        <div style="display:flex;gap:4px">
+          <button class="btn btn-sm btn-icon" title="Editar" onclick="editEntrada('${e.id}')">✏️</button>
+          <button class="btn btn-sm btn-icon btn-danger" title="Excluir" onclick="confirmDel('${COL_ENTRADAS}','${e.id}')">🗑️</button>
+        </div>
+      </td>
+    </tr>
+  `).join('') + `
+    <tr class="table-total">
+      <td colspan="4">Total (${rows.length} registro${rows.length!==1?'s':''})</td>
+      <td class="r">${fmtTon(totalVol)}</td>
+      <td colspan="3"></td>
+      <td class="r valor-neg">${fmt(totalCusto)}</td>
+      <td></td>
+    </tr>
+  `;
+}
+
+function openModalEntrada(id = null) {
+  editingId = id;
+  document.getElementById('modalEntradaTitulo').textContent = id ? 'Editar Entrada' : 'Nova Entrada';
+  const m = id ? entradas.find(e => e.id === id) : null;
+  document.getElementById('eData').value            = m?.data || today();
+  document.getElementById('eFornecedor').value       = m?.fornecedor || '';
+  document.getElementById('eEspecie').value          = m?.especie || '';
+  document.getElementById('eEspecieObs').value       = m?.especieObs || '';
+  document.getElementById('eClasse').value           = m?.classe || '';
+  document.getElementById('eClasseObs').value        = m?.classeObs || '';
+  document.getElementById('eVolume').value           = m?.volume || '';
+  document.getElementById('eUnidade').value          = m?.unidade || 'ton';
+  document.getElementById('eValMadeiraTon').value    = m?.valMadeiraTon || '';
+  document.getElementById('ePrestColheita').value    = m?.prestColheita || '';
+  document.getElementById('eValColheitaTon').value   = m?.valColheitaTon || '';
+  document.getElementById('eTemTransbordo').checked  = m?.temTransbordo || false;
+  document.getElementById('ePrestTransbordo').value  = m?.prestTransbordo || '';
+  document.getElementById('eValTransbordoTon').value = m?.valTransbordoTon || '';
+  document.getElementById('eObs').value              = m?.obs || '';
+  toggleEspecieObs(); toggleClasseObs(); toggleTransbordo(); calcEntrada();
+  document.getElementById('modalEntrada').classList.add('open');
+}
+function editEntrada(id) { openModalEntrada(id); }
+
+function toggleEspecieObs() {
+  document.getElementById('eEspecieObsGroup').style.display =
+    document.getElementById('eEspecie').value === 'outro' ? '' : 'none';
+}
+function toggleClasseObs() {
+  document.getElementById('eClasseObsGroup').style.display =
+    document.getElementById('eClasse').value === 'outro' ? '' : 'none';
+}
+function toggleTransbordo() {
+  document.getElementById('eTransbordoFields').style.display =
+    document.getElementById('eTemTransbordo').checked ? '' : 'none';
+  calcEntrada();
+}
+function calcEntrada() {
+  const vol  = parseFloat(document.getElementById('eVolume').value) || 0;
+  const mad  = parseFloat(document.getElementById('eValMadeiraTon').value) || 0;
+  const col  = parseFloat(document.getElementById('eValColheitaTon').value) || 0;
+  const trb  = document.getElementById('eTemTransbordo').checked
+               ? (parseFloat(document.getElementById('eValTransbordoTon').value) || 0) : 0;
+
+  const vMad = vol * mad;
+  const vCol = vol * col;
+  const vTrb = vol * trb;
+  const tot  = vMad + vCol + vTrb;
+
+  document.getElementById('eValMadeiraTotal').value    = vMad.toLocaleString('pt-BR', {minimumFractionDigits:2});
+  document.getElementById('eValColheitaTotal').value   = vCol.toLocaleString('pt-BR', {minimumFractionDigits:2});
+  document.getElementById('eValTransbordoTotal').value = vTrb.toLocaleString('pt-BR', {minimumFractionDigits:2});
+  document.getElementById('eCalcTotal').textContent = fmt(tot);
+  document.getElementById('eCalcBreakdown').innerHTML = `
+    <div class="calc-row"><span>Madeira</span><span>${fmt(vMad)}</span></div>
+    <div class="calc-row"><span>Colheita/Carreg.</span><span>${fmt(vCol)}</span></div>
+    ${trb > 0 ? `<div class="calc-row"><span>Transbordo</span><span>${fmt(vTrb)}</span></div>` : ''}
+  `;
+}
+
+async function saveEntrada() {
+  const data       = document.getElementById('eData').value;
+  const fornecedor = document.getElementById('eFornecedor').value.trim();
+  const especie    = document.getElementById('eEspecie').value;
+  const classe     = document.getElementById('eClasse').value;
+  const volume     = parseFloat(document.getElementById('eVolume').value) || 0;
+  const madTon     = parseFloat(document.getElementById('eValMadeiraTon').value) || 0;
+
+  if (!data || !fornecedor || !especie || !classe || !volume || !madTon) {
+    toast('Preencha os campos obrigatórios (*)', 'error'); return;
+  }
+
+  const colTon = parseFloat(document.getElementById('eValColheitaTon').value) || 0;
+  const temTrb = document.getElementById('eTemTransbordo').checked;
+  const trbTon = temTrb ? (parseFloat(document.getElementById('eValTransbordoTon').value) || 0) : 0;
+
+  const doc = {
+    data, fornecedor, especie,
+    especieObs: document.getElementById('eEspecieObs').value.trim(),
+    classe,
+    classeObs: document.getElementById('eClasseObs').value.trim(),
+    volume,
+    unidade: document.getElementById('eUnidade').value,
+    valMadeiraTon: madTon,
+    valMadeiraTotal: volume * madTon,
+    prestColheita: document.getElementById('ePrestColheita').value.trim(),
+    valColheitaTon: colTon,
+    valColheitaTotal: volume * colTon,
+    temTransbordo: temTrb,
+    prestTransbordo: document.getElementById('ePrestTransbordo').value.trim(),
+    valTransbordoTon: trbTon,
+    valTransbordoTotal: volume * trbTon,
+    totalValor: volume * (madTon + colTon + trbTon),
+    obs: document.getElementById('eObs').value.trim(),
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  };
+
+  try {
+    if (editingId) {
+      await db.collection(COL_ENTRADAS).doc(editingId).update(doc);
+      toast('Entrada atualizada!', 'success');
+    } else {
+      doc.criadoEm = firebase.firestore.FieldValue.serverTimestamp();
+      await db.collection(COL_ENTRADAS).add(doc);
+      toast('Entrada registrada!', 'success');
+    }
+    syncIfAuto();
+    closeModal('modalEntrada');
+  } catch(e) { toast('Erro ao salvar: ' + e.message, 'error'); }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SAÍDAS
+// ═══════════════════════════════════════════════════════════════
+function renderSaidas() {
+  document.getElementById('topbarActions').innerHTML =
+    `<button class="btn btn-primary" onclick="openModalSaida()">＋ Nova Saída</button>`;
+
+  const totalVol = saidas.reduce((s,e) => s + (e.volume||0), 0);
+  const totalRec = saidas.reduce((s,e) => s + recSaida(e), 0);
+
+  document.getElementById('pageContent').innerHTML = `
+    <div class="cards-row" style="grid-template-columns:repeat(3,1fr)">
+      <div class="card">
+        <div class="card-label">Cargas</div>
+        <div class="card-value neu">${saidas.length}</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Volume Total</div>
+        <div class="card-value neu">${fmtTon(totalVol)}</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Receita Total</div>
+        <div class="card-value pos">${fmt(totalRec)}</div>
+      </div>
+    </div>
+    <div class="filter-bar">
+      <select class="filter-select" id="filtSEspecie" onchange="applySaidaFilts()">
+        <option value="">Todas as espécies</option>
+        <option value="eucalipto">Eucalipto</option>
+        <option value="pinus">Pinus</option>
+        <option value="outro">Outro</option>
+      </select>
+      <input class="filter-input" type="text" id="filtSDestino" placeholder="Filtrar destino…" oninput="applySaidaFilts()">
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Data</th>
+          <th>Caminhão</th>
+          <th>Destino</th>
+          <th>Espécie</th>
+          <th>Classe</th>
+          <th class="r">Volume</th>
+          <th class="r">R$/ton</th>
+          <th class="r">Receita Total</th>
+          <th>NF</th>
+          <th></th>
+        </tr></thead>
+        <tbody id="tbodySaidas"></tbody>
+      </table>
+    </div>
+  `;
+  applySaidaFilts();
+}
+
+function applySaidaFilts() {
+  const fe = (document.getElementById('filtSEspecie')||{}).value || '';
+  const fd = ((document.getElementById('filtSDestino')||{}).value || '').toLowerCase();
+  let rows = saidas.filter(s =>
+    (!fe || s.especie === fe) &&
+    (!fd || (s.destino||'').toLowerCase().includes(fd))
+  );
+  const tbody = document.getElementById('tbodySaidas');
+  if (!tbody) return;
+  if (rows.length === 0) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="10">Nenhuma saída encontrada</td></tr>';
+    return;
+  }
+  const totalVol = rows.reduce((s,e) => s + (e.volume||0), 0);
+  const totalRec = rows.reduce((s,e) => s + recSaida(e), 0);
+  tbody.innerHTML = rows.map(s => `
+    <tr>
+      <td>${fmtDate(s.data)}</td>
+      <td><b>${s.caminhao||'—'}</b></td>
+      <td>${s.destino||'—'}</td>
+      <td>${especieBadge(s.especie)}</td>
+      <td>${classeBadge(s.classe)}</td>
+      <td class="r">${fmtTon(s.volume)}</td>
+      <td class="r">${s.valMadeiraTon ? fmt(s.valMadeiraTon) : '—'}</td>
+      <td class="r valor-pos">${fmt(recSaida(s))}</td>
+      <td>${s.nfNumero ? `<span style="font-size:11px">${s.nfNumero}</span>` : '—'}</td>
+      <td>
+        <div style="display:flex;gap:4px">
+          <button class="btn btn-sm btn-icon" onclick="editSaida('${s.id}')">✏️</button>
+          <button class="btn btn-sm btn-icon btn-danger" onclick="confirmDel('${COL_SAIDAS}','${s.id}')">🗑️</button>
+        </div>
+      </td>
+    </tr>
+  `).join('') + `
+    <tr class="table-total">
+      <td colspan="5">Total (${rows.length} carga${rows.length!==1?'s':''})</td>
+      <td class="r">${fmtTon(totalVol)}</td>
+      <td></td>
+      <td class="r valor-pos">${fmt(totalRec)}</td>
+      <td colspan="2"></td>
+    </tr>
+  `;
+}
+
+function openModalSaida(id = null) {
+  editingId = id;
+  document.getElementById('modalSaidaTitulo').textContent = id ? 'Editar Saída' : 'Nova Saída';
+  const m = id ? saidas.find(s => s.id === id) : null;
+  document.getElementById('sData').value          = m?.data || today();
+  document.getElementById('sCaminhao').value       = m?.caminhao || '';
+  document.getElementById('sEspecie').value        = m?.especie || '';
+  document.getElementById('sEspecieObs').value     = m?.especieObs || '';
+  document.getElementById('sClasse').value         = m?.classe || '';
+  document.getElementById('sClasseObs').value      = m?.classeObs || '';
+  document.getElementById('sVolume').value         = m?.volume || '';
+  document.getElementById('sUnidade').value        = m?.unidade || 'ton';
+  document.getElementById('sDestino').value        = m?.destino || '';
+  document.getElementById('sValMadeiraTon').value  = m?.valMadeiraTon || '';
+  document.getElementById('sValFreteTon').value    = m?.valFreteTon || '';
+  document.getElementById('sEmitente').value       = m?.emitente || '';
+  document.getElementById('sNfNumero').value       = m?.nfNumero || '';
+  document.getElementById('sObs').value            = m?.obs || '';
+  toggleSaidaEspecieObs(); toggleSaidaClasseObs(); calcSaida();
+  document.getElementById('modalSaida').classList.add('open');
+}
+function editSaida(id) { openModalSaida(id); }
+
+function toggleSaidaEspecieObs() {
+  document.getElementById('sEspecieObsGroup').style.display =
+    document.getElementById('sEspecie').value === 'outro' ? '' : 'none';
+}
+function toggleSaidaClasseObs() {
+  document.getElementById('sClasseObsGroup').style.display =
+    document.getElementById('sClasse').value === 'outro' ? '' : 'none';
+}
+function calcSaida() {
+  const vol  = parseFloat(document.getElementById('sVolume').value) || 0;
+  const mad  = parseFloat(document.getElementById('sValMadeiraTon').value) || 0;
+  const vMad = vol * mad;
+  document.getElementById('sValMadeiraTotal').value = vMad.toLocaleString('pt-BR', {minimumFractionDigits:2});
+  document.getElementById('sCalcTotal').textContent = fmt(vMad);
+  document.getElementById('sCalcBreakdown').innerHTML = `
+    <div class="calc-row"><span>Madeira (${fmt(mad)}/ton)</span><span>${fmt(vMad)}</span></div>
+  `;
+}
+
+async function saveSaida() {
+  const data    = document.getElementById('sData').value;
+  const caminhao= document.getElementById('sCaminhao').value.trim();
+  const especie = document.getElementById('sEspecie').value;
+  const classe  = document.getElementById('sClasse').value;
+  const volume  = parseFloat(document.getElementById('sVolume').value) || 0;
+  const destino = document.getElementById('sDestino').value.trim();
+  const madTon  = parseFloat(document.getElementById('sValMadeiraTon').value) || 0;
+
+  if (!data || !caminhao || !especie || !classe || !volume || !destino || !madTon) {
+    toast('Preencha os campos obrigatórios (*)', 'error'); return;
+  }
+
+  const doc = {
+    data, caminhao, especie,
+    especieObs: document.getElementById('sEspecieObs').value.trim(),
+    classe,
+    classeObs: document.getElementById('sClasseObs').value.trim(),
+    volume,
+    unidade: document.getElementById('sUnidade').value,
+    destino,
+    valMadeiraTon: madTon,
+    valMadeiraTotal: volume * madTon,
+    totalReceita: volume * madTon,
+    emitente: document.getElementById('sEmitente').value.trim(),
+    nfNumero: document.getElementById('sNfNumero').value.trim(),
+    obs: document.getElementById('sObs').value.trim(),
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  };
+
+  try {
+    if (editingId) {
+      await db.collection(COL_SAIDAS).doc(editingId).update(doc);
+      toast('Saída atualizada!', 'success');
+    } else {
+      doc.criadoEm = firebase.firestore.FieldValue.serverTimestamp();
+      await db.collection(COL_SAIDAS).add(doc);
+      toast('Saída registrada!', 'success');
+    }
+    syncIfAuto();
+    closeModal('modalSaida');
+  } catch(e) { toast('Erro ao salvar: ' + e.message, 'error'); }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PAGAMENTOS
+// ═══════════════════════════════════════════════════════════════
+function renderPagamentos() {
+  document.getElementById('topbarActions').innerHTML =
+    `<button class="btn btn-primary" onclick="openModalPagamento()">＋ Novo Pagamento</button>`;
+
+  const totalPendente = pagamentos.filter(p => p.status==='pendente').reduce((s,e) => s+(e.valor||0), 0);
+  const totalPago     = pagamentos.filter(p => p.status==='pago').reduce((s,e) => s+(e.valor||0), 0);
+
+  document.getElementById('pageContent').innerHTML = `
+    <div class="cards-row" style="grid-template-columns:repeat(3,1fr)">
+      <div class="card">
+        <div class="card-label">Total Pendente</div>
+        <div class="card-value neg">${fmt(totalPendente)}</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Total Pago</div>
+        <div class="card-value pos">${fmt(totalPago)}</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Registros</div>
+        <div class="card-value neu">${pagamentos.length}</div>
+      </div>
+    </div>
+    <div class="filter-bar">
+      <select class="filter-select" id="filtPStatus" onchange="applyPagFilts()">
+        <option value="">Todos os status</option>
+        <option value="pendente">Pendente</option>
+        <option value="pago">Pago</option>
+      </select>
+      <input class="filter-input" type="text" id="filtPParceiro" placeholder="Filtrar parceiro…" oninput="applyPagFilts()">
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Data</th>
+          <th>Parceiro</th>
+          <th>Referência</th>
+          <th class="r">Valor</th>
+          <th>Status</th>
+          <th></th>
+        </tr></thead>
+        <tbody id="tbodyPagamentos"></tbody>
+      </table>
+    </div>
+  `;
+  applyPagFilts();
+}
+
+function applyPagFilts() {
+  const fs = (document.getElementById('filtPStatus')||{}).value || '';
+  const fp = ((document.getElementById('filtPParceiro')||{}).value || '').toLowerCase();
+  let rows = pagamentos.filter(p =>
+    (!fs || p.status === fs) &&
+    (!fp || (p.parceiro||'').toLowerCase().includes(fp))
+  );
+  const tbody = document.getElementById('tbodyPagamentos');
+  if (!tbody) return;
+  if (rows.length === 0) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="6">Nenhum pagamento encontrado</td></tr>';
+    return;
+  }
+  tbody.innerHTML = rows.map(p => `
+    <tr>
+      <td>${fmtDate(p.data)}</td>
+      <td>${p.parceiro||'—'}</td>
+      <td style="color:var(--muted);font-size:11px">${p.referencia||'—'}</td>
+      <td class="r valor-neg">${fmt(p.valor)}</td>
+      <td>
+        ${statusBadge(p.status)}
+        ${p.status==='pendente' ? `<button class="btn btn-sm" style="margin-left:6px" onclick="marcarPago('${p.id}')">✓ Marcar pago</button>` : ''}
+      </td>
+      <td>
+        <div style="display:flex;gap:4px">
+          <button class="btn btn-sm btn-icon" onclick="editPagamento('${p.id}')">✏️</button>
+          <button class="btn btn-sm btn-icon btn-danger" onclick="confirmDel('${COL_PAGAMENTOS}','${p.id}')">🗑️</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function openModalPagamento(id = null) {
+  editingId = id;
+  document.getElementById('modalPagTitulo').textContent = id ? 'Editar Pagamento' : 'Novo Pagamento';
+  const m = id ? pagamentos.find(p => p.id === id) : null;
+  document.getElementById('pData').value      = m?.data || today();
+  document.getElementById('pParceiro').value  = m?.parceiro || '';
+  document.getElementById('pValor').value     = m?.valor || '';
+  document.getElementById('pReferencia').value= m?.referencia || '';
+  document.getElementById('pStatus').value    = m?.status || 'pendente';
+  document.getElementById('pObs').value       = m?.obs || '';
+  document.getElementById('modalPagamento').classList.add('open');
+}
+function editPagamento(id) { openModalPagamento(id); }
+
+async function marcarPago(id) {
+  await db.collection(COL_PAGAMENTOS).doc(id).update({ status: 'pago', updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+  toast('Marcado como pago!', 'success');
+}
+
+async function savePagamento() {
+  const data     = document.getElementById('pData').value;
+  const parceiro = document.getElementById('pParceiro').value.trim();
+  const valor    = parseFloat(document.getElementById('pValor').value) || 0;
+  if (!data || !parceiro || !valor) { toast('Preencha os campos obrigatórios', 'error'); return; }
+  const doc = {
+    data, parceiro, valor,
+    referencia: document.getElementById('pReferencia').value.trim(),
+    status: document.getElementById('pStatus').value,
+    obs: document.getElementById('pObs').value.trim(),
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  };
+  try {
+    if (editingId) {
+      await db.collection(COL_PAGAMENTOS).doc(editingId).update(doc);
+      toast('Pagamento atualizado!', 'success');
+    } else {
+      doc.criadoEm = firebase.firestore.FieldValue.serverTimestamp();
+      await db.collection(COL_PAGAMENTOS).add(doc);
+      toast('Pagamento registrado!', 'success');
+    }
+    syncIfAuto();
+    closeModal('modalPagamento');
+  } catch(e) { toast('Erro: ' + e.message, 'error'); }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RECEBIMENTOS
+// ═══════════════════════════════════════════════════════════════
+function renderRecebimentos() {
+  document.getElementById('topbarActions').innerHTML =
+    `<button class="btn btn-primary" onclick="openModalRecebimento()">＋ Novo Recebimento</button>`;
+
+  const totalPendente = recebimentos.filter(r => r.status==='pendente').reduce((s,e) => s+(e.valor||0), 0);
+  const totalRecebido = recebimentos.filter(r => r.status==='recebido').reduce((s,e) => s+(e.valor||0), 0);
+
+  document.getElementById('pageContent').innerHTML = `
+    <div class="cards-row" style="grid-template-columns:repeat(3,1fr)">
+      <div class="card">
+        <div class="card-label">A Receber</div>
+        <div class="card-value pos">${fmt(totalPendente)}</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Já Recebido</div>
+        <div class="card-value pos">${fmt(totalRecebido)}</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Registros</div>
+        <div class="card-value neu">${recebimentos.length}</div>
+      </div>
+    </div>
+    <div class="filter-bar">
+      <select class="filter-select" id="filtRStatus" onchange="applyRecFilts()">
+        <option value="">Todos os status</option>
+        <option value="pendente">Pendente</option>
+        <option value="recebido">Recebido</option>
+      </select>
+      <input class="filter-input" type="text" id="filtRParceiro" placeholder="Filtrar parceiro…" oninput="applyRecFilts()">
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Data</th>
+          <th>Parceiro / Cliente</th>
+          <th>Referência</th>
+          <th class="r">Valor</th>
+          <th>Status</th>
+          <th></th>
+        </tr></thead>
+        <tbody id="tbodyRecebimentos"></tbody>
+      </table>
+    </div>
+  `;
+  applyRecFilts();
+}
+
+function applyRecFilts() {
+  const fs = (document.getElementById('filtRStatus')||{}).value || '';
+  const fp = ((document.getElementById('filtRParceiro')||{}).value || '').toLowerCase();
+  let rows = recebimentos.filter(r =>
+    (!fs || r.status === fs) &&
+    (!fp || (r.parceiro||'').toLowerCase().includes(fp))
+  );
+  const tbody = document.getElementById('tbodyRecebimentos');
+  if (!tbody) return;
+  if (rows.length === 0) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="6">Nenhum recebimento encontrado</td></tr>';
+    return;
+  }
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td>${fmtDate(r.data)}</td>
+      <td>${r.parceiro||'—'}</td>
+      <td style="color:var(--muted);font-size:11px">${r.referencia||'—'}</td>
+      <td class="r valor-pos">${fmt(r.valor)}</td>
+      <td>
+        ${statusBadge(r.status)}
+        ${r.status==='pendente' ? `<button class="btn btn-sm" style="margin-left:6px" onclick="marcarRecebido('${r.id}')">✓ Marcar recebido</button>` : ''}
+      </td>
+      <td>
+        <div style="display:flex;gap:4px">
+          <button class="btn btn-sm btn-icon" onclick="editRecebimento('${r.id}')">✏️</button>
+          <button class="btn btn-sm btn-icon btn-danger" onclick="confirmDel('${COL_RECEBIMENTOS}','${r.id}')">🗑️</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function openModalRecebimento(id = null) {
+  editingId = id;
+  document.getElementById('modalRecTitulo').textContent = id ? 'Editar Recebimento' : 'Novo Recebimento';
+  const m = id ? recebimentos.find(r => r.id === id) : null;
+  document.getElementById('rData').value      = m?.data || today();
+  document.getElementById('rParceiro').value  = m?.parceiro || '';
+  document.getElementById('rValor').value     = m?.valor || '';
+  document.getElementById('rReferencia').value= m?.referencia || '';
+  document.getElementById('rStatus').value    = m?.status || 'pendente';
+  document.getElementById('rObs').value       = m?.obs || '';
+  document.getElementById('modalRecebimento').classList.add('open');
+}
+function editRecebimento(id) { openModalRecebimento(id); }
+
+async function marcarRecebido(id) {
+  await db.collection(COL_RECEBIMENTOS).doc(id).update({ status: 'recebido', updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+  toast('Marcado como recebido!', 'success');
+}
+
+async function saveRecebimento() {
+  const data     = document.getElementById('rData').value;
+  const parceiro = document.getElementById('rParceiro').value.trim();
+  const valor    = parseFloat(document.getElementById('rValor').value) || 0;
+  if (!data || !parceiro || !valor) { toast('Preencha os campos obrigatórios', 'error'); return; }
+  const doc = {
+    data, parceiro, valor,
+    referencia: document.getElementById('rReferencia').value.trim(),
+    status: document.getElementById('rStatus').value,
+    obs: document.getElementById('rObs').value.trim(),
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+  };
+  try {
+    if (editingId) {
+      await db.collection(COL_RECEBIMENTOS).doc(editingId).update(doc);
+      toast('Recebimento atualizado!', 'success');
+    } else {
+      doc.criadoEm = firebase.firestore.FieldValue.serverTimestamp();
+      await db.collection(COL_RECEBIMENTOS).add(doc);
+      toast('Recebimento registrado!', 'success');
+    }
+    syncIfAuto();
+    closeModal('modalRecebimento');
+  } catch(e) { toast('Erro: ' + e.message, 'error'); }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// DELETE
+// ═══════════════════════════════════════════════════════════════
+function confirmDel(collection, id) {
+  document.getElementById('modalDel').classList.add('open');
+  document.getElementById('btnDelConfirm').onclick = async () => {
+    try {
+      await db.collection(collection).doc(id).delete();
+      toast('Registro excluído.', 'success');
+      closeModal('modalDel');
+    } catch(e) { toast('Erro ao excluir: ' + e.message, 'error'); }
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════
+// GOOGLE DRIVE SYNC
+// ═══════════════════════════════════════════════════════════════
+const GDRIVE_KEY = 'lors_mad_gdrive_config';
+
+let gdriveConfig = (() => {
+  try { return JSON.parse(localStorage.getItem(GDRIVE_KEY)) || {}; } catch(e) { return {}; }
+})();
+
+function setSyncStatus(status, msg) {
+  const dot   = document.getElementById('syncDot');
+  const label = document.getElementById('syncLabel');
+  const btn   = document.getElementById('syncNowBtn');
+  if (!dot) return;
+  dot.className   = status;
+  label.className = status === 'connected' ? 'connected' : status === 'error' ? 'error' : '';
+  label.textContent = msg || (status === 'connected' ? 'Drive conectado' : status === 'syncing' ? 'Sincronizando…' : status === 'error' ? 'Erro de sync' : 'Google Drive');
+  if (btn) btn.style.display = (status === 'connected' || status === 'error') ? 'inline' : 'none';
+}
+
+function initSyncUI() {
+  const el = document.getElementById('syncStatus');
+  if (el) el.style.display = 'flex';
+  if (gdriveConfig.url) {
+    setSyncStatus('connected');
+    document.getElementById('syncNowBtn').style.display = 'inline';
+  } else {
+    setSyncStatus('disconnected');
+  }
+}
+
+async function sincronizarGDrive(silent = false) {
+  if (!gdriveConfig.url) return;
+  setSyncStatus('syncing');
+  try {
+    const res = await fetch(gdriveConfig.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ action: 'save', entradas, saidas, pagamentos, recebimentos }),
+    });
+    // Apps Script redireciona 302→200 via echo — lê texto primeiro para evitar parse error
+    const txt = await res.text();
+    let json = {};
+    try { json = JSON.parse(txt); } catch(_) {}
+    // Considera sucesso se status ok OU se resposta contém success:true
+    if (!res.ok && !json.success) throw new Error('HTTP ' + res.status + ' — ' + txt.slice(0, 120));
+    localStorage.setItem('lors_mad_last_sync', Date.now());
+    setSyncStatus('connected', 'Drive ✓ ' + new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}));
+    if (!silent) toast('Dados sincronizados com Google Drive!', 'success');
+  } catch(e) {
+    setSyncStatus('error', 'Erro no sync');
+    toast('Falha: ' + e.message, 'error');
+  }
+}
+
+async function carregarDoGDrive() {
+  if (!gdriveConfig.url) return false;
+  setSyncStatus('syncing', 'Carregando Drive…');
+  try {
+    const res = await fetch(gdriveConfig.url + '?action=load', { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const json = await res.json();
+    if (!json.entradas) throw new Error('Dados inválidos');
+    // Importa cada coleção para o Firestore (sem duplicar)
+    let total = 0;
+    for (const e of (json.entradas||[])) {
+      if (!e.id) continue;
+      await db.collection(COL_ENTRADAS).doc(e.id).set(e, { merge: true });
+      total++;
+    }
+    for (const s of (json.saidas||[])) {
+      if (!s.id) continue;
+      await db.collection(COL_SAIDAS).doc(s.id).set(s, { merge: true });
+      total++;
+    }
+    for (const p of (json.pagamentos||[])) {
+      if (!p.id) continue;
+      await db.collection(COL_PAGAMENTOS).doc(p.id).set(p, { merge: true });
+      total++;
+    }
+    for (const r of (json.recebimentos||[])) {
+      if (!r.id) continue;
+      await db.collection(COL_RECEBIMENTOS).doc(r.id).set(r, { merge: true });
+      total++;
+    }
+    setSyncStatus('connected');
+    toast(`Drive carregado — ${total} registros sincronizados!`, 'success');
+    return true;
+  } catch(e) {
+    setSyncStatus('error', 'Erro ao carregar');
+    toast('Não foi possível carregar do Drive: ' + e.message, 'error');
+    return false;
+  }
+}
+
+async function testarConexao() {
+  const url = document.getElementById('gdriveUrl').value.trim();
+  const res = document.getElementById('gdriveTestResult');
+  res.style.display = 'block';
+  res.className = ''; res.textContent = 'Testando…';
+  if (!url) { res.className = 'gdrive-test-err'; res.textContent = 'Informe a URL.'; return; }
+  try {
+    const r = await fetch(url + '?action=ping', { cache: 'no-store' });
+    const j = await r.json();
+    if (j.ok) {
+      res.className = 'gdrive-test-ok';
+      res.textContent = '✓ Conexão bem-sucedida! Apps Script respondendo.';
+    } else {
+      res.className = 'gdrive-test-err';
+      res.textContent = '✕ Script retornou erro: ' + JSON.stringify(j);
+    }
+  } catch(e) {
+    res.className = 'gdrive-test-err';
+    res.textContent = '✕ Falha: ' + e.message + '. Verifique a URL e as permissões.';
+  }
+}
+
+function abrirGDriveConfig() {
+  document.getElementById('gdriveUrl').value        = gdriveConfig.url || '';
+  document.getElementById('gdriveSyncAuto').checked = gdriveConfig.autoSync !== false;
+  document.getElementById('gdriveTestResult').style.display = 'none';
+  document.getElementById('btnDesconectar').style.display   = gdriveConfig.url ? 'inline-flex' : 'none';
+  document.getElementById('modalGDrive').classList.add('open');
+}
+
+function salvarGDriveConfig() {
+  const url = document.getElementById('gdriveUrl').value.trim();
+  if (!url) { toast('Informe a URL do Apps Script.', 'error'); return; }
+  gdriveConfig = { url, autoSync: document.getElementById('gdriveSyncAuto').checked };
+  localStorage.setItem(GDRIVE_KEY, JSON.stringify(gdriveConfig));
+  closeModal('modalGDrive');
+  initSyncUI();
+  toast('Configuração salva! Sincronizando…', 'success');
+  sincronizarGDrive(true);
+}
+
+function desconectarGDrive() {
+  if (!confirm('Desconectar o Google Drive? Os dados no Firestore serão mantidos.')) return;
+  gdriveConfig = {};
+  localStorage.removeItem(GDRIVE_KEY);
+  closeModal('modalGDrive');
+  setSyncStatus('disconnected');
+  toast('Google Drive desconectado.', 'success');
+}
+
+function copiarAppsScript() {
+  navigator.clipboard.writeText(APPS_SCRIPT_CODE).then(() => {
+    toast('Código copiado! Cole no Apps Script.', 'success');
+  }).catch(() => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([APPS_SCRIPT_CODE], { type: 'text/javascript' }));
+    a.download = 'lors_madeiras_apps_script.js';
+    a.click();
+    toast('Arquivo baixado: lors_madeiras_apps_script.js', 'success');
+  });
+}
+
+const APPS_SCRIPT_CODE = `// ═══════════════════════════════════════════════════════════════
+// LORS Madeiras — Apps Script Sync
+// Cole este código no Google Apps Script e implante como Web App
+// Executar como: Eu | Acesso: Qualquer pessoa
+// ═══════════════════════════════════════════════════════════════
+
+function doGet(e) {
+  const action = (e.parameter && e.parameter.action) || 'load';
+  if (action === 'ping') return json({ ok: true, app: 'LORS Madeiras', ts: new Date().toISOString() });
+  if (action === 'load') return loadAll();
+  if (action === 'save') {
+    try {
+      const data = JSON.parse(e.parameter.d || '{}');
+      return saveAll(data);
+    } catch(err) {
+      return json({ success: false, error: err.message });
+    }
+  }
+  return json({ error: 'Ação desconhecida' });
+}
+
+function doPost(e) {
+  try {
+    const data = JSON.parse(e.postData.contents);
+    if (data.action === 'save') return saveAll(data);
+    return json({ error: 'Ação desconhecida' });
+  } catch(err) {
+    return json({ success: false, error: err.message });
+  }
+}
+
+function getSpreadsheet() {
+  const name = 'LORS Madeiras — Sync';
+  const files = DriveApp.getFilesByName(name);
+  if (files.hasNext()) return SpreadsheetApp.open(files.next());
+  return SpreadsheetApp.create(name);
+}
+
+function loadAll() {
+  const ss = getSpreadsheet();
+  return json({
+    entradas:     sheetToArray(getOrCreate(ss, 'Entradas')),
+    saidas:       sheetToArray(getOrCreate(ss, 'Saidas')),
+    pagamentos:   sheetToArray(getOrCreate(ss, 'Pagamentos')),
+    recebimentos: sheetToArray(getOrCreate(ss, 'Recebimentos')),
+  });
+}
+
+function saveAll(data) {
+  const ss = getSpreadsheet();
+
+  const colsEntradas = ['id','data','fornecedor','especie','classe','volume','unidade',
+    'valMadeiraTon','valMadeiraTotal','prestColheita','valColheitaTon','valColheitaTotal',
+    'temTransbordo','prestTransbordo','valTransbordoTon','valTransbordoTotal','totalValor','obs'];
+
+  const colsSaidas = ['id','data','caminhao','destino','especie','classe','volume','unidade',
+    'valMadeiraTon','valMadeiraTotal','valFreteTon','valFreteTotal','totalReceita',
+    'emitente','nfNumero','obs'];
+
+  const colsPag = ['id','data','parceiro','valor','referencia','status','obs'];
+  const colsRec = ['id','data','parceiro','valor','referencia','status','obs'];
+
+  arrayToSheet(getOrCreate(ss, 'Entradas'),     data.entradas     || [], colsEntradas);
+  arrayToSheet(getOrCreate(ss, 'Saidas'),       data.saidas       || [], colsSaidas);
+  arrayToSheet(getOrCreate(ss, 'Pagamentos'),   data.pagamentos   || [], colsPag);
+  arrayToSheet(getOrCreate(ss, 'Recebimentos'), data.recebimentos || [], colsRec);
+
+  return json({ success: true, savedAt: new Date().toISOString(),
+    counts: {
+      entradas:     (data.entradas||[]).length,
+      saidas:       (data.saidas||[]).length,
+      pagamentos:   (data.pagamentos||[]).length,
+      recebimentos: (data.recebimentos||[]).length,
+    }
+  });
+}
+
+function getOrCreate(ss, name) {
+  return ss.getSheetByName(name) || ss.insertSheet(name);
+}
+
+function sheetToArray(sheet) {
+  const vals = sheet.getDataRange().getValues();
+  if (vals.length < 2) return [];
+  const headers = vals[0];
+  return vals.slice(1).map(row => {
+    const obj = {};
+    headers.forEach((h, i) => { if (h) obj[h] = row[i] === '' ? '' : row[i]; });
+    return obj;
+  }).filter(obj => obj.id);
+}
+
+function arrayToSheet(sheet, items, headers) {
+  sheet.clearContents();
+  if (!items.length) {
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    return;
+  }
+  const rows = [headers, ...items.map(item =>
+    headers.map(h => {
+      const v = item[h];
+      if (v === undefined || v === null) return '';
+      if (typeof v === 'object' && v.seconds) return new Date(v.seconds * 1000).toISOString();
+      return v;
+    })
+  )];
+  sheet.getRange(1, 1, rows.length, headers.length).setValues(rows);
+}
+
+function json(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+
+// Chama sync automático após cada operação (se configurado)
+function syncIfAuto() {
+  if (gdriveConfig.url && gdriveConfig.autoSync !== false) {
+    sincronizarGDrive(true);
+  }
+}
+
+// Fecha modal clicando fora
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) overlay.classList.remove('open');
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════
+// ADMIN — Gerenciamento de usuários
+// ═══════════════════════════════════════════════════════════════
+const PERM_LABELS = { entradas:'Entradas', saidas:'Saídas', pagamentos:'Pagamentos', recebimentos:'Recebimentos' };
+
+async function renderAdmin() {
+  document.getElementById('topbarActions').innerHTML = '';
+  const snap  = await db.collection('mad_users').get();
+  const users = snap.docs.map(d => ({ uid: d.id, ...d.data() }));
+  const pending  = users.filter(u => u.status === 'pending');
+  const approved = users.filter(u => u.status === 'approved');
+  const blocked  = users.filter(u => u.status === 'blocked');
+
+  function userCard(u, actions) {
+    return `<div class="user-card">
+      <img class="user-avatar" src="${u.photoURL||''}" onerror="this.style.display='none'">
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:600;font-size:13px">${u.name||'—'}</div>
+        <div style="font-size:11px;color:var(--muted)">${u.email}</div>
+      </div>
+      ${actions}
+    </div>`;
+  }
+
+  function permChecks(u) {
+    return `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">` +
+      Object.entries(PERM_LABELS).map(([k,l]) =>
+        `<label class="perm-check">
+          <input type="checkbox" ${(u.permissions||{})[k]!==false?'checked':''}
+            onchange="togglePerm('${u.uid}','${k}',this.checked)">
+          ${l}
+        </label>`
+      ).join('') + `</div>`;
+  }
+
+  function roleSelect(u) {
+    return `<select onchange="setRole('${u.uid}',this.value)"
+      style="font-size:11px;padding:4px 8px;border:1px solid var(--border);border-radius:4px;font-family:var(--font-mono)">
+      <option value="viewer" ${u.role==='viewer'?'selected':''}>Visualizador</option>
+      <option value="editor" ${u.role==='editor'?'selected':''}>Editor</option>
+    </select>`;
+  }
+
+  document.getElementById('pageContent').innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:24px">
+      <!-- Pendentes -->
+      <div>
+        <div class="section-header"><div class="section-title">⏳ Aguardando aprovação (${pending.length})</div></div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          ${pending.length === 0
+            ? `<div style="color:var(--muted);font-size:12px;padding:8px">Nenhum usuário pendente.</div>`
+            : pending.map(u => userCard(u,
+                `<button class="btn btn-success btn-sm" onclick="approveUser('${u.uid}')">✓ Aprovar</button>
+                 <button class="btn btn-danger btn-sm" onclick="blockUser('${u.uid}')">✕ Rejeitar</button>`
+              )).join('')}
+        </div>
+      </div>
+      <!-- Aprovados -->
+      <div>
+        <div class="section-header"><div class="section-title">✓ Usuários aprovados (${approved.length})</div></div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          ${approved.length === 0
+            ? `<div style="color:var(--muted);font-size:12px;padding:8px">Nenhum usuário aprovado.</div>`
+            : approved.map(u => {
+                const isMe = u.email === ADMIN_EMAIL;
+                return `<div class="user-card" style="flex-direction:column;align-items:flex-start">
+                  <div style="display:flex;align-items:center;gap:14px;width:100%">
+                    <img class="user-avatar" src="${u.photoURL||''}" onerror="this.style.display='none'">
+                    <div style="flex:1">
+                      <div style="font-weight:600;font-size:13px">${u.name||'—'}</div>
+                      <div style="font-size:11px;color:var(--muted)">${u.email}</div>
+                    </div>
+                    ${isMe
+                      ? `<span style="font-size:11px;color:var(--muted);padding:4px 8px;background:var(--yellow-lt);border-radius:10px">Admin principal</span>`
+                      : `<div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+                           ${roleSelect(u)}
+                           <button class="btn btn-danger btn-sm" onclick="blockUser('${u.uid}')">Bloquear</button>
+                         </div>`}
+                  </div>
+                  ${!isMe ? permChecks(u) : ''}
+                </div>`;
+              }).join('')}
+        </div>
+      </div>
+      <!-- Bloqueados -->
+      <div>
+        <div class="section-header"><div class="section-title">🚫 Bloqueados (${blocked.length})</div></div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          ${blocked.length === 0
+            ? `<div style="color:var(--muted);font-size:12px;padding:8px">Nenhum usuário bloqueado.</div>`
+            : blocked.map(u => userCard(u,
+                `<button class="btn btn-sm" onclick="approveUser('${u.uid}')">↺ Reativar</button>`
+              )).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function approveUser(uid) {
+  await db.collection('mad_users').doc(uid).update({ status: 'approved' });
+  toast('Usuário aprovado!', 'success');
+  renderAdmin();
+}
+async function blockUser(uid) {
+  await db.collection('mad_users').doc(uid).update({ status: 'blocked' });
+  toast('Usuário bloqueado.', 'error');
+  renderAdmin();
+}
+async function setRole(uid, role) {
+  await db.collection('mad_users').doc(uid).update({ role });
+  toast('Perfil atualizado.', 'success');
+}
+async function togglePerm(uid, perm, val) {
+  await db.collection('mad_users').doc(uid).update({ [`permissions.${perm}`]: val });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// IMPORTAR EXCEL
+// ═══════════════════════════════════════════════════════════════
+let _importAba = 'importar';
+
+function renderImportar() {
+  document.getElementById('topbarActions').innerHTML = '';
+  document.getElementById('pageContent').innerHTML = `
+    <div class="tabs" style="margin-bottom:20px">
+      <div class="tab ${_importAba==='importar'?'active':''}" onclick="_importAba='importar';renderImportar()">⬆ Importar Excel</div>
+      <div class="tab ${_importAba==='comparar'?'active':''}" onclick="_importAba='comparar';renderImportar()">🔍 Comparar Excel × Site</div>
+    </div>
+
+    ${_importAba === 'importar' ? `
+    <div style="max-width:640px">
+      <div style="background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:20px;margin-bottom:16px">
+        <div style="font-family:var(--font-head);font-size:14px;font-weight:700;margin-bottom:6px">📂 Importar planilha Excel</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:16px">
+          Selecione o arquivo <strong>LORS Madeiras.xlsx</strong>. O sistema irá importar as abas
+          <em>Entradas</em>, <em>Saídas</em>, <em>Pagamentos</em> e <em>Recebimentos</em>.
+          Registros duplicados são detectados automaticamente por fornecedor + volume + valor.
+        </div>
+        <div class="import-zone" onclick="document.getElementById('fileXlsx').click()">
+          <div class="import-zone-icon">📊</div>
+          <div class="import-zone-label">Clique para selecionar o arquivo Excel</div>
+          <div class="import-zone-sub">Formatos aceitos: .xlsx, .xls</div>
+        </div>
+        <input type="file" id="fileXlsx" accept=".xlsx,.xls" style="display:none" onchange="importarExcel(this)">
+      </div>
+      <div id="importLog" style="display:none;background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:20px">
+        <div style="font-family:var(--font-head);font-size:14px;font-weight:700;margin-bottom:12px">Resultado da importação</div>
+        <div id="importLogContent"></div>
+      </div>
+    </div>
+    ` : `
+    <div style="max-width:900px">
+      <div style="background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:20px;margin-bottom:16px">
+        <div style="font-family:var(--font-head);font-size:14px;font-weight:700;margin-bottom:6px">🔍 Comparar Excel × Site</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:16px">
+          Selecione o arquivo Excel para comparar com os dados do sistema.
+          <span style="display:inline-block;background:var(--green-lt);color:var(--green);padding:1px 8px;border-radius:10px;font-size:10px;margin-left:4px">✓ Igual</span>
+          <span style="display:inline-block;background:var(--yellow-lt);color:#92400e;padding:1px 8px;border-radius:10px;font-size:10px;margin-left:4px">⚠ Só no Excel</span>
+          <span style="display:inline-block;background:var(--blue-lt);color:var(--accent);padding:1px 8px;border-radius:10px;font-size:10px;margin-left:4px">ℹ Só no Site</span>
+        </div>
+        <div class="import-zone" onclick="document.getElementById('fileXlsxCmp').click()">
+          <div class="import-zone-icon">🔍</div>
+          <div class="import-zone-label">Clique para selecionar o arquivo Excel</div>
+          <div class="import-zone-sub">Formatos aceitos: .xlsx, .xls</div>
+        </div>
+        <input type="file" id="fileXlsxCmp" accept=".xlsx,.xls" style="display:none" onchange="compararExcel(this)">
+      </div>
+      <div id="cmpResult"></div>
+    </div>
+    `}
+  `;
+}
+
+// ── Helpers de leitura ──
+function excelDate(val) {
+  if (!val && val !== 0) return '';
+  if (val instanceof Date) {
+    const y = val.getFullYear(), m = String(val.getMonth()+1).padStart(2,'0'), d = String(val.getDate()).padStart(2,'0');
+    return `${y}-${m}-${d}`;
+  }
+  if (typeof val === 'number') {
+    const d = new Date(Math.round((val - 25569) * 86400 * 1000));
+    const y = d.getUTCFullYear(), mo = String(d.getUTCMonth()+1).padStart(2,'0'), dd = String(d.getUTCDate()).padStart(2,'0');
+    return `${y}-${mo}-${dd}`;
+  }
+  if (typeof val === 'string') {
+    const m = val.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (m) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+    if (/^\d{4}-\d{2}-\d{2}/.test(val)) return val.slice(0,10);
+  }
+  return '';
+}
+
+function xlFrete(r) {
+  // Trata "Valor  Frete" com qualquer quantidade de espaços internos
+  for (const k of Object.keys(r)) {
+    if (k.replace(/\s+/g, ' ').trim() === 'Valor Frete (R$/ton)') return parseFloat(r[k]) || 0;
+  }
+  return 0;
+}
+
+function xlGet(r, ...keys) {
+  // Busca chave ignorando espaços extras e maiúsculas
+  for (const k of keys) {
+    if (r[k] !== undefined && r[k] !== '') return r[k];
+  }
+  // fallback: busca normalizada
+  const norm = k => k.replace(/\s+/g,' ').trim().toLowerCase();
+  for (const rk of Object.keys(r)) {
+    for (const k of keys) {
+      if (norm(rk) === norm(k) && r[rk] !== '') return r[rk];
+    }
+  }
+  return '';
+}
+
+function xlEspecie(r) {
+  const v = String(r['Espécie']||r['Especie']||'').toLowerCase();
+  return v.includes('eucal') ? 'eucalipto' : v.includes('pin') ? 'pinus' : 'outro';
+}
+
+function xlClasse(r) {
+  const v = String(r['Classe']||'').toLowerCase();
+  return v.includes('proc') ? 'processo' : v.includes('tor') ? 'toras' : v.includes('cav') ? 'cavacos' : 'outro';
+}
+
+function lerWorkbook(buffer) {
+  return XLSX.read(buffer, { type: 'array', cellDates: false });
+}
+
+// Encontra a linha de cabeçalho automaticamente (ignora linhas em branco no topo)
+function xlSheetRows(wb, ...names) {
+  for (const n of names) {
+    if (!wb.SheetNames.includes(n)) continue;
+    const ws = wb.Sheets[n];
+    // Pega todas as linhas como arrays
+    const raw = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+    // Encontra a primeira linha com pelo menos 3 células não-vazias (o cabeçalho)
+    let headerIdx = -1;
+    for (let i = 0; i < raw.length; i++) {
+      const filled = raw[i].filter(c => String(c).trim() !== '').length;
+      if (filled >= 3) { headerIdx = i; break; }
+    }
+    if (headerIdx === -1) return [];
+    const headers = raw[headerIdx].map(h => String(h).trim());
+    const rows = [];
+    for (let i = headerIdx + 1; i < raw.length; i++) {
+      const row = raw[i];
+      // Ignora linhas totalmente vazias
+      if (row.every(c => String(c).trim() === '')) continue;
+      const obj = {};
+      headers.forEach((h, j) => { obj[h] = row[j] !== undefined ? row[j] : ''; });
+      rows.push(obj);
+    }
+    return rows;
+  }
+  return [];
+}
+
+// ── IMPORTAR ──
+async function importarExcel(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const logDiv     = document.getElementById('importLog');
+  const logContent = document.getElementById('importLogContent');
+  logDiv.style.display = 'block';
+  logContent.innerHTML = '<div style="color:var(--muted)">Lendo arquivo…</div>';
+
+  const wb = lerWorkbook(await file.arrayBuffer());
+  const results = [];
+
+  // ── Entradas ──
+  const rowsE = xlSheetRows(wb, 'Entradas');
+  { let imp = 0, skip = 0, erros = [];
+    for (const r of rowsE) {
+      const forn   = String(r['Nome Fornecedor Madeira']||'').trim();
+      const vol    = parseFloat(r['Volume (Ton)']||r['Volume (ton)']||0) || 0;
+      const madTon = parseFloat(r['Valor Madeira (R$/ton)']||r['Valor Madeira (R$/Ton)']||0) || 0;
+      const colTon = parseFloat(r['Valor Colheita/Carregamento (R$/ton)']||r['Valor Colheita/Carregamento (R$/Ton)']||0) || 0;
+      const trbTon = parseFloat(r['Valor Transbordo (R$/ton)']||r['Valor Transbordo (R$/Ton)']||0) || 0;
+      const total  = parseFloat(r['Total Valor (R$)']||0) || vol * (madTon + colTon + trbTon);
+      if (!forn || !vol) { skip++; continue; }
+      // Deduplicação por fornecedor + volume + total (sem depender de data)
+      const existe = entradas.some(e =>
+        e.fornecedor === forn && e.volume === vol && Math.abs((e.totalValor||0) - total) < 0.05);
+      if (existe) { skip++; continue; }
+      const data  = excelDate(r['Data']) || today();
+      const temTrb = trbTon > 0;
+      try {
+        await db.collection(COL_ENTRADAS).add({
+          data, fornecedor: forn, especie: xlEspecie(r), especieObs: '',
+          classe: xlClasse(r), classeObs: '', volume: vol, unidade: 'ton',
+          valMadeiraTon: madTon, valMadeiraTotal: vol * madTon,
+          prestColheita: String(r['Nome Prestador Colheita/Carregamento']||'').trim(),
+          valColheitaTon: colTon, valColheitaTotal: vol * colTon,
+          temTransbordo: temTrb,
+          prestTransbordo: temTrb ? String(r['Nome Prestador Transbordo']||'').trim() : '',
+          valTransbordoTon: trbTon, valTransbordoTotal: vol * trbTon,
+          totalValor: total, obs: '',
+          criadoEm: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        imp++;
+      } catch(e) { erros.push(forn); }
+    }
+    results.push({ aba: 'Entradas', imp, skip, erros });
+  }
+
+  // ── Saídas ──
+  const rowsS = xlSheetRows(wb, 'Saídas', 'Saidas');
+  { let imp = 0, skip = 0, erros = [];
+    for (const r of rowsS) {
+      const destino = String(r['Destino']||'').trim();
+      const vol     = parseFloat(r['Volume (ton)']||r['Volume (Ton)']||0) || 0;
+      const madTon  = parseFloat(r['Valor Madeira (R$/ton)']||r['Valor Madeira (R$/Ton)']||0) || 0;
+      const frtTon  = xlFrete(r);
+      const total   = vol * (madTon + frtTon);
+      if (!destino || !vol) { skip++; continue; }
+      const existe = saidas.some(s =>
+        s.destino === destino && s.volume === vol && Math.abs((s.totalReceita||0) - total) < 0.05);
+      if (existe) { skip++; continue; }
+      const data = excelDate(r['Data carregamento']||r['Data']) || today();
+      try {
+        await db.collection(COL_SAIDAS).add({
+          data, destino, volume: vol, unidade: 'ton',
+          caminhao: String(r['Caminhão Transporte']||r['Caminhao Transporte']||'').trim(),
+          especie: xlEspecie(r), especieObs: '', classe: xlClasse(r), classeObs: '',
+          valMadeiraTon: madTon, valMadeiraTotal: vol * madTon,
+          valFreteTon: frtTon, valFreteTotal: vol * frtTon,
+          totalReceita: total, emitente: '', nfNumero: '', obs: '',
+          criadoEm: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        imp++;
+      } catch(e) { erros.push(destino); }
+    }
+    results.push({ aba: 'Saídas', imp, skip, erros });
+  }
+
+  // ── Pagamentos ──
+  const rowsP = xlSheetRows(wb, 'Pagamentos');
+  { let imp = 0, skip = 0, erros = [];
+    for (const r of rowsP) {
+      const parceiro = String(r['Parceiro']||'').trim();
+      const valor    = parseFloat(r['Valor']||0) || 0;
+      if (!parceiro || !valor) { skip++; continue; }
+      const existe = pagamentos.some(p =>
+        p.parceiro === parceiro && Math.abs((p.valor||0) - valor) < 0.01);
+      if (existe) { skip++; continue; }
+      const data = excelDate(r['Data']) || today();
+      try {
+        await db.collection(COL_PAGAMENTOS).add({
+          data, parceiro, valor,
+          referencia: String(r['Referência']||r['Referencia']||'').trim(),
+          status: 'pago', obs: '',
+          criadoEm: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        imp++;
+      } catch(e) { erros.push(parceiro); }
+    }
+    results.push({ aba: 'Pagamentos', imp, skip, erros });
+  }
+
+  // ── Recebimentos ──
+  const rowsR = xlSheetRows(wb, 'Recebimentos');
+  { let imp = 0, skip = 0, erros = [];
+    for (const r of rowsR) {
+      const parceiro = String(r['Parceiro']||'').trim();
+      const valor    = parseFloat(r['Valor']||0) || 0;
+      if (!parceiro || !valor) { skip++; continue; }
+      const existe = recebimentos.some(rc =>
+        rc.parceiro === parceiro && Math.abs((rc.valor||0) - valor) < 0.01);
+      if (existe) { skip++; continue; }
+      const data = excelDate(r['Data']) || today();
+      try {
+        await db.collection(COL_RECEBIMENTOS).add({
+          data, parceiro, valor,
+          referencia: String(r['Referência']||r['Referencia']||'').trim(),
+          status: 'recebido', obs: '',
+          criadoEm: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        imp++;
+      } catch(e) { erros.push(parceiro); }
+    }
+    results.push({ aba: 'Recebimentos', imp, skip, erros });
+  }
+
+  logContent.innerHTML = results.map(r => `
+    <div style="padding:12px 0;border-bottom:1px solid var(--border)">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-weight:600">${r.aba}</div>
+          <div style="font-size:11px;color:var(--muted)">${r.skip} ignorado${r.skip!==1?'s':''} · ${r.erros.length} erro${r.erros.length!==1?'s':''}</div>
+        </div>
+        <div style="font-family:var(--font-head);font-size:20px;font-weight:700;color:${r.imp>0?'var(--green)':'var(--muted)'}">
+          +${r.imp} importado${r.imp!==1?'s':''}
+        </div>
+      </div>
+      ${r.erros.length ? `<div style="font-size:11px;color:var(--red);margin-top:4px">Erro em: ${r.erros.join(', ')}</div>` : ''}
+    </div>
+  `).join('') + `<div style="margin-top:12px;font-size:12px;color:var(--muted)">Concluído. Dados disponíveis no sistema.</div>`;
+  toast('Importação concluída!', 'success');
+  input.value = '';
+}
+
+// ── COMPARAR ──
+async function compararExcel(input) {
+  const file = input.files[0];
+  if (!file) return;
+  document.getElementById('cmpResult').innerHTML = '<div style="color:var(--muted);padding:12px">Lendo arquivo…</div>';
+  const wb = lerWorkbook(await file.arrayBuffer());
+
+  function badge(tipo) {
+    if (tipo === 'ok')    return `<span class="badge badge-pago">✓ Igual</span>`;
+    if (tipo === 'excel') return `<span class="badge badge-pendente">⚠ Só no Excel</span>`;
+    if (tipo === 'site')  return `<span class="badge badge-processo">ℹ Só no Site</span>`;
+    return '';
+  }
+
+  let html = '';
+
+  // ── Entradas ──
+  const rowsE = xlSheetRows(wb, 'Entradas');
+  if (rowsE.length) {
+    const linhas = rowsE.filter(r => String(r['Nome Fornecedor Madeira']||'').trim());
+    // Marcar cada linha do Excel
+    const xlMarcado = linhas.map(r => {
+      const forn  = String(r['Nome Fornecedor Madeira']||'').trim();
+      const vol   = parseFloat(r['Volume (Ton)']||r['Volume (ton)']||0) || 0;
+      const total = parseFloat(r['Total Valor (R$)']||0) || 0;
+      const match = entradas.find(e =>
+        e.fornecedor === forn && e.volume === vol && Math.abs((e.totalValor||0) - total) < 0.05);
+      return { r, forn, vol, total, match };
+    });
+    // Entradas só no site
+    const somenteNoSite = entradas.filter(e =>
+      !xlMarcado.some(x => x.forn === e.fornecedor && x.vol === e.volume && Math.abs(x.total - (e.totalValor||0)) < 0.05));
+
+    html += `<div style="background:#fff;border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:20px">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border);font-family:var(--font-head);font-weight:700">
+        Entradas — ${linhas.length} no Excel · ${entradas.length} no Site
+      </div>
+      <div style="overflow-x:auto"><table><thead><tr>
+        <th>Status</th><th>Fornecedor</th><th>Espécie</th><th class="r">Volume</th><th class="r">Total Custo</th>
+      </tr></thead><tbody>
+      ${xlMarcado.map(({r, forn, vol, total, match}) => `<tr style="${match?'':'background:var(--yellow-lt)'}">
+        <td>${badge(match?'ok':'excel')}</td>
+        <td>${forn}</td>
+        <td>${especieBadge(xlEspecie(r))}</td>
+        <td class="r">${fmtTon(vol)}</td>
+        <td class="r ${match?'':'valor-neg'}">${fmt(total || vol*(parseFloat(r['Valor Madeira (R$/ton)']||0)+parseFloat(r['Valor Colheita/Carregamento (R$/ton)']||0)+parseFloat(r['Valor Transbordo (R$/ton)']||0)))}</td>
+      </tr>`).join('')}
+      ${somenteNoSite.map(e => `<tr style="background:var(--blue-lt)">
+        <td>${badge('site')}</td>
+        <td>${e.fornecedor}</td>
+        <td>${especieBadge(e.especie)}</td>
+        <td class="r">${fmtTon(e.volume)}</td>
+        <td class="r valor-neu">${fmt(e.totalValor)}</td>
+      </tr>`).join('')}
+      </tbody></table></div></div>`;
+  }
+
+  // ── Saídas ──
+  const rowsS = xlSheetRows(wb, 'Saídas', 'Saidas');
+  if (rowsS.length) {
+    const linhas = rowsS.filter(r => String(r['Destino']||'').trim());
+    const xlMarcado = linhas.map(r => {
+      const destino = String(r['Destino']||'').trim();
+      const vol     = parseFloat(r['Volume (ton)']||r['Volume (Ton)']||0) || 0;
+      const madTon  = parseFloat(r['Valor Madeira (R$/ton)']||0) || 0;
+      const frtTon  = xlFrete(r);
+      const total   = vol * (madTon + frtTon);
+      const match   = saidas.find(s =>
+        s.destino === destino && s.volume === vol && Math.abs((s.totalReceita||0) - total) < 0.05);
+      return { r, destino, vol, total, match };
+    });
+    const somenteNoSite = saidas.filter(s =>
+      !xlMarcado.some(x => x.destino === s.destino && x.vol === s.volume && Math.abs(x.total - (s.totalReceita||0)) < 0.05));
+
+    html += `<div style="background:#fff;border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:20px">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border);font-family:var(--font-head);font-weight:700">
+        Saídas — ${linhas.length} no Excel · ${saidas.length} no Site
+      </div>
+      <div style="overflow-x:auto"><table><thead><tr>
+        <th>Status</th><th>Destino</th><th>Caminhão</th><th class="r">Volume</th><th class="r">Receita Total</th>
+      </tr></thead><tbody>
+      ${xlMarcado.map(({r, destino, vol, total, match}) => `<tr style="${match?'':'background:var(--yellow-lt)'}">
+        <td>${badge(match?'ok':'excel')}</td>
+        <td>${destino}</td>
+        <td>${String(r['Caminhão Transporte']||r['Caminhao Transporte']||'—').trim()}</td>
+        <td class="r">${fmtTon(vol)}</td>
+        <td class="r ${match?'valor-pos':'valor-neg'}">${fmt(total)}</td>
+      </tr>`).join('')}
+      ${somenteNoSite.map(s => `<tr style="background:var(--blue-lt)">
+        <td>${badge('site')}</td>
+        <td>${s.destino}</td>
+        <td>${s.caminhao||'—'}</td>
+        <td class="r">${fmtTon(s.volume)}</td>
+        <td class="r valor-neu">${fmt(s.totalReceita)}</td>
+      </tr>`).join('')}
+      </tbody></table></div></div>`;
+  }
+
+  // ── Pagamentos ──
+  const rowsP = xlSheetRows(wb, 'Pagamentos');
+  if (rowsP.length) {
+    const linhas = rowsP.filter(r => String(r['Parceiro']||'').trim());
+    const xlMarcado = linhas.map(r => {
+      const parceiro = String(r['Parceiro']||'').trim();
+      const valor    = parseFloat(r['Valor']||0) || 0;
+      const match    = pagamentos.find(p => p.parceiro === parceiro && Math.abs((p.valor||0) - valor) < 0.01);
+      return { parceiro, valor, ref: String(r['Referência']||r['Referencia']||''), match };
+    });
+    const somenteNoSite = pagamentos.filter(p =>
+      !xlMarcado.some(x => x.parceiro === p.parceiro && Math.abs(x.valor - (p.valor||0)) < 0.01));
+
+    html += `<div style="background:#fff;border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:20px">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border);font-family:var(--font-head);font-weight:700">
+        Pagamentos — ${linhas.length} no Excel · ${pagamentos.length} no Site
+      </div>
+      <div style="overflow-x:auto"><table><thead><tr>
+        <th>Status</th><th>Parceiro</th><th>Referência</th><th class="r">Valor</th>
+      </tr></thead><tbody>
+      ${xlMarcado.map(x => `<tr style="${x.match?'':'background:var(--yellow-lt)'}">
+        <td>${badge(x.match?'ok':'excel')}</td>
+        <td>${x.parceiro}</td>
+        <td style="font-size:11px;color:var(--muted)">${x.ref||'—'}</td>
+        <td class="r valor-neg">${fmt(x.valor)}</td>
+      </tr>`).join('')}
+      ${somenteNoSite.map(p => `<tr style="background:var(--blue-lt)">
+        <td>${badge('site')}</td>
+        <td>${p.parceiro}</td>
+        <td style="font-size:11px;color:var(--muted)">${p.referencia||'—'}</td>
+        <td class="r valor-neu">${fmt(p.valor)}</td>
+      </tr>`).join('')}
+      </tbody></table></div></div>`;
+  }
+
+  if (!html) html = '<div style="color:var(--muted);padding:12px">Nenhuma aba reconhecida no arquivo.</div>';
+  document.getElementById('cmpResult').innerHTML = html;
+  input.value = '';
+}
+</script>
+</body>
+</html>
